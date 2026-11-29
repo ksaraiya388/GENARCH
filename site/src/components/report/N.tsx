@@ -1,4 +1,5 @@
 import { formatNumber, reportNumber } from "@/lib/report-registry";
+import { datePart, proseText, timePart } from "@/lib/report-text";
 
 /**
  * What to render from the keyed record.
@@ -11,8 +12,29 @@ import { formatNumber, reportNumber } from "@/lib/report-registry";
  * whole-number rank as a word ("fourth"), because "ranks 4" reads as a typo. `count`
  * renders a whole-number count of zero as "none" and any other count as its value
  * (DECISIONS.md D58), so "none of the six" never prints as "0 of the six".
+ *
+ * `date` and `time` split an ISO date-time key into its written-out date and its time,
+ * so a sentence can read "DEQ's August 7, 2026 edition cutoff (07:00 EST)" from one
+ * key (DECISIONS.md D70). String values print through the report's display rules:
+ * ISO dates are written out and NO2 prints as NO₂.
  */
-export type NFormat = "value" | "with-unit" | "n" | "window" | "ordinal" | "count";
+export type NFormat =
+  | "value"
+  | "with-unit"
+  | "n"
+  | "window"
+  | "ordinal"
+  | "count"
+  | "date"
+  | "time"
+  | "word";
+
+// `word` writes a whole-number count as a word ("six"), for prose that spells its
+// counts out while still reading them from the registry (DECISIONS.md D70).
+const CARDINALS = [
+  "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+  "ten", "eleven", "twelve",
+];
 
 const ORDINALS = [
   "zeroth", "first", "second", "third", "fourth", "fifth", "sixth", "seventh",
@@ -98,7 +120,24 @@ export function N({ year, k, fmt = "value", group = true, digits }: NProps) {
             "to render"
         );
       }
-      text = record.window;
+      text = proseText(record.window);
+      break;
+    case "word":
+      if (typeof record.value !== "number" || !Number.isInteger(record.value) ||
+          record.value < 0 || record.value >= CARDINALS.length) {
+        throw new Error(
+          `report ${year} key "${k}" is ${String(record.value)}, which fmt="word" cannot ` +
+            `render (whole numbers 0 to ${CARDINALS.length - 1})`
+        );
+      }
+      text = CARDINALS[record.value];
+      break;
+    case "date":
+    case "time":
+      if (typeof record.value !== "string") {
+        throw new Error(`report ${year} key "${k}" is not a date, so fmt="${fmt}" does not apply`);
+      }
+      text = fmt === "date" ? datePart(record.value) : timePart(record.value);
       break;
     case "ordinal":
       text = ordinal(year, k, record.value);
@@ -114,7 +153,10 @@ export function N({ year, k, fmt = "value", group = true, digits }: NProps) {
       text = record.value === 0 ? "none" : formatNumber(record, group);
       break;
     default:
-      text = formatNumber(record, group);
+      text =
+        typeof record.value === "string"
+          ? proseText(record.value)
+          : formatNumber(record, group);
   }
 
   return (

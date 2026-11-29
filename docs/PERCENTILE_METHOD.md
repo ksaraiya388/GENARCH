@@ -38,7 +38,7 @@ rules exist here and they do not agree.
 | Convention | Rule | Where it is used |
 |---|---|---|
 | **Local standard time** | `ts_est`, hour-beginning EST | GENARCH pipeline default; 40 CFR Part 50 Appendix N |
-| **Local clock time** | `ts_raw` minus one hour, hour-beginning local | DEQ's published sensor tables |
+| **Local clock time** | `ts_raw` minus one hour, hour-beginning local | Reproduces DEQ's 2026-08-07 Table 4 at 5 of 9 sites (agency staff: Table 4 summarizes Kunak's daily averages, each covering the previous day; AUDIT.md day-definition test) |
 
 `ts_raw` is the Kunak dashboard's local clock time, hour-ending. Subtracting one
 hour gives hour-beginning local clock. `ts_est` subtracts `shift_hours`, which is
@@ -153,7 +153,7 @@ change.
 
 ## What this means for comparisons
 
-GENARCH's daily values will not match DEQ's published sensor tables during EDT
+GENARCH's local standard time daily values will not match DEQ's published sensor tables during EDT
 months, by design. The magnitude on the 98th percentile is up to 2.12 µg/m³. On
 the mean, standard deviation and median it is under 0.1 and the two agree.
 

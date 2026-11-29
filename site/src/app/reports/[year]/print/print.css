@@ -56,7 +56,7 @@ body:has(.report-print-page) {
  *   #111111  body text, list items, table cells, glossary definitions
  *   #0f172a  headings, section numbers, figure and table titles, cover title
  *   #475569  captions, source lines, verification notes, cover meta labels
- *   #0f766e  accents: links, citation labels, callout rules
+ *   #0f766e  accents: links and citation labels
  *   #0b1f2f  table header fill (navy-deep), with #ffffff text
  * build-report-pdf.mjs fails the build on any text below 4.5:1 against its
  * background, and below 7:1 for body paragraphs and list items. */
@@ -161,16 +161,20 @@ body:has(.report-print-page) {
   border: 0.5pt solid #999999;
 }
 
+/* Set-apart notes and the DEQ limitation carry no border and no fill (DECISIONS.md
+ * D70); the space above them and the bold run-in title set them apart. */
 .report-print-page .callout,
 .report-print-page .report-callout,
 .report-print-page .report-deq-box {
-  background-color: #f1f5f9;
-  border: 0.5pt solid #0f766e;
+  background: none;
+  border: none;
+  padding: 0;
   color: #111111;
 }
 
 .report-print-page .report-deq-quote {
-  border-left-color: #0f766e;
+  border-left: none;
+  padding-left: 0;
 }
 
 .report-print-page .report-pre {
@@ -233,7 +237,6 @@ body:has(.report-print-page) {
 }
 
 .report-print-page .report-cell-mono {
-  font-family: "Fira Code", ui-monospace, Consolas, monospace;
   word-break: break-all;
 }
 
@@ -408,7 +411,7 @@ body:has(.report-print-page) {
   .callout,
   .report-callout,
   .report-deq-box {
-    margin: 8pt 0;
+    margin: 9pt 0 7pt 0;
   }
 
   .report-figure {
@@ -566,8 +569,8 @@ body:has(.report-print-page) {
 
   .report-deq-box,
   .report-callout {
-    border: 0.5pt solid #666666;
-    padding: 6pt 8pt;
+    border: none;
+    padding: 0;
   }
 
   .report-figure-limitation,

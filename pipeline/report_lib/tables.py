@@ -11,6 +11,8 @@ import csv
 import json
 from pathlib import Path
 
+from pipeline.report_lib.text import prose_text
+
 
 class Table:
     def __init__(
@@ -49,18 +51,20 @@ class Table:
         return path
 
     def manifest_entry(self) -> dict:
+        # The printed strings follow the report's display rules (DECISIONS.md D70);
+        # the columns and rows stay as the CSV carries them.
         entry = {
             "id": self.id,
-            "title": self.title,
-            "caption": self.caption,
-            "source_note": self.source_note,
-            "units": self.units,
+            "title": prose_text(self.title),
+            "caption": prose_text(self.caption),
+            "source_note": prose_text(self.source_note),
+            "units": {column: prose_text(unit) for column, unit in self.units.items()},
             "file": self.filename,
             "columns": self.columns,
             "row_count": len(self.rows),
         }
         if self.notes:
-            entry["notes"] = self.notes
+            entry["notes"] = [prose_text(note) for note in self.notes]
         return entry
 
 

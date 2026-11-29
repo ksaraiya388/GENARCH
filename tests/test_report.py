@@ -365,7 +365,7 @@ def test_deq_limitation_constant_equals_the_transcribed_attribution_constant():
     assert constant["pairing"] == expected_pairing
     assert constant["credit"] == expected_credit
     assert constant["citation"] == (
-        "Virginia DEQ, Data Center Air Monitoring Project weekly report, 2026-10-09, p. 2"
+        "Virginia DEQ, Data Center Air Monitoring Project weekly report, October 9, 2026, p. 2"
     )
     assert constant["rendered"] == (
         f"{expected_limitation} ({constant['citation']}) "
@@ -990,7 +990,7 @@ def test_every_table_is_listed_in_a_manifest(report_dir):
 
 def test_sources_table_names_sources_by_code_and_hash(report_dir):
     header, rows = _read_csv(report_dir / "T01_sources.csv")
-    assert header == ["Source", "Origin", "Licence", "Export date", "Data cutoff", "SHA-256"]
+    assert header == ["Source", "Origin", "License", "Export date", "Data cutoff", "SHA-256"]
     # One row per frozen DEQ input, plus the 2026-08-21 edition, which is pinned by hash
     # in the keys that read it rather than in the freeze (audit round 2, S9).
     assert len(rows) == 27, "one row per DEQ input read"

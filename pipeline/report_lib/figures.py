@@ -26,18 +26,20 @@ import matplotlib.dates as mdates  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib import font_manager  # noqa: E402
 
+from pipeline.report_lib.text import cell_date, chem, prose_text  # noqa: E402
+
 from pipeline.report_lib import palette  # noqa: E402
 
 PM25_24H_LEVEL = 35
 STANDARD_LINE_LABEL = (
-    "35 µg/m³: level of the 24-h standard; not comparable (see §7)"
+    "35 µg/m³: Level of the 24-h Standard; Not Comparable (See §7)"
 )
 # Named inside the axes, per GENARCH_RULES.md section 6: the window is DEQ's own IF
 # qualifier, a single day above the level is not an exceedance, and the
 # exceptional-event determination rests with EPA and is unresolved.
 SMOKE_WINDOW_LABEL = (
-    "Shaded: wildfire smoke transport (DEQ IF qualifier);\n"
-    "EPA exceptional-event\nstatus unresolved"
+    "Shaded: Wildfire Smoke Transport (DEQ IF Qualifier);\n"
+    "EPA Exceptional-Event\nStatus Unresolved"
 )
 
 # The limitation block, read from the single constant the site shares. That file is
@@ -62,14 +64,16 @@ def deq_limitation_block() -> str:
     return deq_limitation()["rendered"]
 
 
-# Calibri first, Carlito (metric-compatible with Calibri) where Calibri is not
-# installed, DejaVu Sans last because matplotlib always ships it. The committed figures
-# are built on Windows, where the family must be Calibri, and `configure` refuses to
-# draw them in anything else there. A Linux CI runner falls back to Carlito or DejaVu
-# Sans; that is acceptable because figures are excluded from the byte comparison. The
-# family name reaches no byte-compared artifact: glyphs are written as paths.
-FONT_FAMILIES = ["Calibri", "Carlito", "DejaVu Sans"]
-REQUIRED_FAMILY_ON_WINDOWS = "Calibri"
+# Times New Roman first, Liberation Serif (metric-compatible with Times New Roman)
+# where it is not installed, DejaVu Serif last because matplotlib always ships it
+# (DECISIONS.md D70: every font in the report is Times New Roman). The committed
+# figures are built on Windows, where the family must be Times New Roman, and
+# `configure` refuses to draw them in anything else there. A Linux CI runner falls
+# back to Liberation Serif or DejaVu Serif; that is acceptable because figures are
+# excluded from the byte comparison. The family name reaches no byte-compared
+# artifact: glyphs are written as paths.
+FONT_FAMILIES = ["Times New Roman", "Liberation Serif", "DejaVu Serif"]
+REQUIRED_FAMILY_ON_WINDOWS = "Times New Roman"
 
 
 class FontError(RuntimeError):
@@ -90,8 +94,13 @@ def configure() -> str:
         {
             "svg.hashsalt": "genarch",
             "svg.fonttype": "path",
-            "font.family": "sans-serif",
-            "font.sans-serif": [family, *[f for f in FONT_FAMILIES if f != family]],
+            "font.family": "serif",
+            "font.serif": [family, *[f for f in FONT_FAMILIES if f != family]],
+            # Mathtext (the R-squared superscripts) in the same family.
+            "mathtext.fontset": "custom",
+            "mathtext.rm": family,
+            "mathtext.it": f"{family}:italic",
+            "mathtext.bf": f"{family}:bold",
             "figure.dpi": 100,
             "savefig.dpi": 300,
             "figure.facecolor": "white",
@@ -206,13 +215,13 @@ def f01_network_timeline(out_dir: Path, spans: list[dict], marks: dict) -> list[
             marks["common_start"],
             marks["common_end"],
             0.18,
-            "Common window, all six sensors collecting",
+            "Common Window, All Six Sensors Collecting",
         ),
         (
             marks["smoke_start"],
             marks["smoke_end"],
             0.38,
-            "Wildfire smoke transport weekend",
+            "Wildfire Smoke Transport Weekend",
         ),
     ):
         ax.axvspan(
@@ -273,8 +282,8 @@ def f01_network_timeline(out_dir: Path, spans: list[dict], marks: dict) -> list[
     ax.xaxis.set_major_locator(mdates.MonthLocator())
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%b"))
     ax.set_xlabel("2026")
-    ax.set_ylabel("Site code")
-    ax.set_title("Sensor network coverage by site code")
+    ax.set_ylabel("Site Code")
+    ax.set_title("Sensor Network Coverage by Site Code")
     ax.grid(axis="y", visible=False)
     ax.legend(loc="lower left", fontsize=8, framealpha=1, edgecolor=palette.grid())
     return save(fig, out_dir, "F01_network_timeline")
@@ -306,9 +315,9 @@ def f02_collocation(out_dir: Path, fits: list[dict]) -> list[Path]:
             linestyle=primary["linestyle"],
             linewidth=1.8,
             label=(
-                "Agency staff values"
+                "Agency Staff Values"
                 if fit["key"] == CORRESPONDENCE_FIT
-                else "DEQ published"
+                else "DEQ Published"
             ),
             zorder=4,
         )
@@ -322,10 +331,10 @@ def f02_collocation(out_dir: Path, fits: list[dict]) -> list[Path]:
             zorder=5,
         )
         unit_label = fit["unit_id"].replace("apex-0", "APEX ").replace("apex-", "APEX ")
-        ax.set_title(f"{unit_label} {fit['pollutant']}", loc="left")
+        ax.set_title(chem(f"{unit_label} {fit['pollutant']}"), loc="left")
         ax.set_xlabel(f"Sensor ({fit['unit']})")
-        ax.set_ylabel(f"Regulatory monitor ({fit['unit']})")
-        deq_tag = "Staff†:  " if fit["key"] == CORRESPONDENCE_FIT else "DEQ:     "
+        ax.set_ylabel(f"Regulatory Monitor ({fit['unit']})")
+        deq_tag = "Staff†: " if fit["key"] == CORRESPONDENCE_FIT else "DEQ: "
         text = (
             f"{deq_tag}y = {fit['deq_intercept']} + {fit['deq_slope']}x, "
             f"R² = {fit['deq_r2']}\n"
@@ -340,12 +349,11 @@ def f02_collocation(out_dir: Path, fits: list[dict]) -> list[Path]:
             transform=ax.transAxes,
             va="top",
             ha="left",
-            fontsize=6.8,
-            family="monospace",
+            fontsize=7.2,
             bbox={"facecolor": "white", "edgecolor": palette.grid(), "boxstyle": "round,pad=0.4"},
         )
         ax.legend(loc="lower right", fontsize=7, framealpha=1, edgecolor=palette.grid())
-    fig.suptitle("Collocation: sensor against the regulatory monitor, hourly pairs", y=0.995)
+    fig.suptitle("Collocation: Sensor Against the Regulatory Monitor, Hourly Pairs", y=0.995)
     fig.tight_layout()
     return save(fig, out_dir, "F02_collocation")
 
@@ -379,7 +387,7 @@ def f03_daily_reconciliation(out_dir: Path, rows: list[dict]) -> list[Path]:
         edgecolors=palette.series()[0],
         linewidths=0.9,
         zorder=3,
-        label=f"Agrees after truncation (n = {len(agree)})",
+        label=f"Agrees After Truncation (n = {len(agree)})",
     )
     ax.scatter(
         [r["published"] for r in differ],
@@ -392,7 +400,7 @@ def f03_daily_reconciliation(out_dir: Path, rows: list[dict]) -> list[Path]:
     )
     for row in differ:
         ax.annotate(
-            f"{row['date']}\n{row['recomputed']} against {row['published']}, "
+            f"{cell_date(row['date'])}\n{row['recomputed']} against {row['published']}, "
             f"{row['valid_hours']} valid hours",
             xy=(row["published"], row["recomputed"]),
             xytext=(14, -26),
@@ -403,9 +411,9 @@ def f03_daily_reconciliation(out_dir: Path, rows: list[dict]) -> list[Path]:
         )
     ax.set_xscale("log")
     ax.set_yscale("log")
-    ax.set_xlabel("DEQ published daily average (µg/m³)")
-    ax.set_ylabel("Recomputed daily average (µg/m³)")
-    ax.set_title("Daily-average reconciliation, regulatory monitor")
+    ax.set_xlabel("DEQ Published Daily Average (µg/m³)")
+    ax.set_ylabel("Recomputed Daily Average (µg/m³)")
+    ax.set_title("Daily-Average Reconciliation, Regulatory Monitor")
     ax.legend(loc="upper left", fontsize=7.5, framealpha=1, edgecolor=palette.grid())
     fig.tight_layout()
     return save(fig, out_dir, "F03_daily_reconciliation")
@@ -452,7 +460,7 @@ def f04_p98_by_site(out_dir: Path, rows: list[dict]) -> list[Path]:
         marker=primary["marker"],
         color=primary["color"],
         zorder=3,
-        label="Own record",
+        label="Own Record",
     )
     # Hollow, so an own-record dot that coincides with its common-window square (one
     # site's record lies wholly inside the window) shows through it.
@@ -465,7 +473,7 @@ def f04_p98_by_site(out_dir: Path, rows: list[dict]) -> list[Path]:
         edgecolors=secondary["color"],
         linewidths=1.6,
         zorder=4,
-        label="Common window",
+        label="Common Window",
     )
     ax.scatter(
         ex_positions,
@@ -474,7 +482,7 @@ def f04_p98_by_site(out_dir: Path, rows: list[dict]) -> list[Path]:
         marker="v",
         color=palette.reference(),
         zorder=4,
-        label="Common window, smoke window excluded",
+        label="Common Window, Smoke Window Excluded",
     )
     # Record-day labels sit beside their marker, clear of the stem joining the two
     # markers, which a label above or below a marker would sit on: own-record to the
@@ -535,9 +543,9 @@ def f04_p98_by_site(out_dir: Path, rows: list[dict]) -> list[Path]:
     ax.set_xlim(-0.75, len(positions) - 0.25)
     ax.set_xticks(positions)
     ax.set_xticklabels([r["code"] for r in ordered])
-    ax.set_xlabel("Site code")
-    ax.set_ylabel("98th percentile of daily averages (µg/m³)")
-    ax.set_title("Record length and one smoke weekend move the 98th percentile")
+    ax.set_xlabel("Site Code")
+    ax.set_ylabel("98th Percentile of Daily Averages (µg/m³)")
+    ax.set_title("Record Length and One Smoke Weekend Move the 98th Percentile")
     ax.legend(loc="upper left", fontsize=7.5, framealpha=1, edgecolor=palette.grid())
     fig.tight_layout()
     return save(fig, out_dir, "F04_p98_by_site")
@@ -581,7 +589,7 @@ def f05_correlation_heatmap(out_dir: Path, codes: list[str], matrix: dict) -> li
     ax.set_yticks(range(n))
     ax.set_xticklabels(codes, rotation=45, ha="right")
     ax.set_yticklabels(codes)
-    ax.set_title("Cross-site hourly PM2.5 correlation, smoke window excluded")
+    ax.set_title("Cross-Site Hourly PM2.5 Correlation, Smoke Window Excluded")
     ax.grid(visible=False)
     fig.tight_layout()
     return save(fig, out_dir, "F05_correlation_heatmap")
@@ -785,16 +793,16 @@ def f06_ancestry_composition(
         renderer,
         0.1,
         discovery,
-        "Asthma GWAS discovery samples, by broad ancestral category",
-        discovery_subtitle,
+        "Asthma GWAS Discovery Samples, by Broad Ancestral Category",
+        prose_text(discovery_subtitle),
     )
     _stacked_share_panel(
         fig,
         renderer,
         bottom + _F06_GAP_PANELS_IN,
         acs,
-        "Loudoun County residents, by self-identified race",
-        acs_subtitle,
+        "Loudoun County Residents, by Self-Identified Race",
+        prose_text(acs_subtitle),
     )
     return save(fig, out_dir, "F06_ancestry_composition")
 
@@ -803,6 +811,14 @@ def f06_ancestry_composition(
 
 
 def write_manifest(entries: list[dict], out_dir: Path) -> Path:
+    # Printed strings follow the report's display rules (DECISIONS.md D70).
+    from pipeline.report_lib.text import prose_text
+
+    printed = ("title", "caption", "alt_text", "limitation")
+    entries = [
+        {k: (prose_text(v) if k in printed and isinstance(v, str) else v) for k, v in e.items()}
+        for e in entries
+    ]
     path = out_dir / "figures.json"
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
         json.dump({"figures": entries}, handle, ensure_ascii=False, indent=2, sort_keys=True)

@@ -1,3 +1,4 @@
+import { namedDate } from "@/lib/report-text";
 import { apaCitation, frontmatter, isPending } from "./frontmatter";
 
 /**
@@ -25,7 +26,7 @@ export function Cover() {
         </div>
         <div>
           <dt>Date</dt>
-          <dd>{date}</dd>
+          <dd>{namedDate(date)}</dd>
         </div>
         <div>
           <dt>Author</dt>
@@ -34,7 +35,8 @@ export function Cover() {
             <a href={`https://orcid.org/${author.orcid}`} className="report-orcid">
               ORCID {author.orcid}
             </a>
-            . {author.affiliation}.
+            {/* The affiliation sits on its own line below the name (D70). */}
+            <span className="report-cover-affiliation">{author.affiliation}</span>
           </dd>
         </div>
         <div>
@@ -58,11 +60,11 @@ export function Cover() {
           </dd>
         </div>
         <div>
-          <dt>Review status</dt>
+          <dt>Review Status</dt>
           <dd className="report-cover-status">{status}</dd>
         </div>
         <div>
-          <dt>Licence</dt>
+          <dt>License</dt>
           <dd>
             <a href={licenseUrl}>{license}</a>
           </dd>
@@ -70,7 +72,7 @@ export function Cover() {
       </dl>
 
       <div className="report-cover-citation callout">
-        <p className="report-callout-title">Recommended citation</p>
+        <p className="report-callout-title">Recommended Citation:</p>
         <p className="report-cover-apa">{apaCitation()}</p>
       </div>
 

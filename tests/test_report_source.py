@@ -270,8 +270,9 @@ REQUIRED_SENTENCES = {
         'k="p98.common_clock.rank.DC-06.deq_cutoff" fmt="ordinal"',
         'k="network.sites_active_at_deq_cutoff"',
     ],
+    # The author's wording of the constraint statement (DECISIONS.md D70).
     "summary.tsx": [
-        "Nothing here establishes that any exposure brought about any health outcome",
+        "Nothing in this report links a measured exposure to a health outcome in any person",
     ],
 }
 

@@ -4,6 +4,7 @@ import { reportTable, reportTableRows } from "@/lib/report-registry";
 import { separatorBreaks } from "./breaks";
 import { isNumericCell, tableLabel } from "./labels";
 import { TABLE_RENDER, checkRender, formatCell, softHyphenate } from "./table-render";
+import { cellText as displayCell, chem, headingText } from "@/lib/report-text";
 
 export interface ReportTableProps {
   year: string;
@@ -158,7 +159,10 @@ export function ReportTable({ year, id, hashColumns = [], compact = false }: Rep
 
   let truncated = false;
 
-  const headerLabel = (column: string): string => render.headerLabels?.[column] ?? column;
+  // Headers print in title case with subscripted formulas; the CSV keeps its own
+  // column names, which are what the render config and the archive key on (D70).
+  const headerLabel = (column: string): string =>
+    headingText(render.headerLabels?.[column] ?? column);
   const rowRules = (render.whenRow ?? []).map((rule) => ({
     ...rule,
     at: header.indexOf(rule.column),
@@ -171,7 +175,7 @@ export function ReportTable({ year, id, hashColumns = [], compact = false }: Rep
       if (rule.at === column && row[rule.matchAt] === rule.matchValue) return rule.text;
     }
     if (column === suffixAt && render.suffix && value in render.suffix.values) {
-      return value + render.suffix.values[value];
+      return chem(value) + render.suffix.values[value];
     }
     if (hashCols.has(column) && value.length > HASH_PREFIX) {
       truncated = true;
@@ -189,7 +193,7 @@ export function ReportTable({ year, id, hashColumns = [], compact = false }: Rep
     }
     if (value.trim() === "" && emptyAt.has(column)) return emptyAt.get(column)!;
     const format = formatAt.get(column);
-    return format ? formatCell(value, format) : value;
+    return displayCell(format ? formatCell(value, format) : value);
   };
 
   const renderCell = (value: string, column: number, row: string[]): ReactNode => {
@@ -317,7 +321,7 @@ export function ReportTable({ year, id, hashColumns = [], compact = false }: Rep
         <thead>
           {transpose ? (
             <tr>
-              <th scope="col">{transpose.corner}</th>
+              <th scope="col">{headingText(transpose.corner)}</th>
               {transposedHeads.map((head, r) => (
                 <th key={r} scope="col">
                   {/* Breaks only between words or after a slash between gene symbols. */}
@@ -343,7 +347,7 @@ export function ReportTable({ year, id, hashColumns = [], compact = false }: Rep
       </table>
       <figcaption className="report-table-source">
         <span className="report-source-label">Source:</span> {manifest.source_note}{" "}
-        <span className="report-source-label">Archive file:</span> {manifest.file}.
+        <span className="report-source-label">Archive File:</span> {manifest.file}.
         {render.unitsNote ? (
           <>
             {" "}
@@ -357,7 +361,7 @@ export function ReportTable({ year, id, hashColumns = [], compact = false }: Rep
               {groupedUnits.map(([unit, columns], i) => (
                 <span key={unit}>
                   {i > 0 && "; "}
-                  {columns.join(", ")} in {unit}
+                  {columns.map(headingText).join(", ")} in {unit}
                 </span>
               ))}
               .

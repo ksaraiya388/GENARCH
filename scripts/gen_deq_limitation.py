@@ -32,9 +32,11 @@ OUT_PATH = REPO_ROOT / "site" / "src" / "content" / "deq-limitation.json"
 CITED_PDF = REPO_ROOT / "pipeline" / "sources" / "freeze-2026" / "deq_dcamp_weekly_2026-10-09.pdf"
 CITED_REPORT_DATE = "2026-10-09"
 CITED_PAGE = 2
+# The attribution prints the edition date written out (DECISIONS.md D70).
+CITED_REPORT_DATE_WRITTEN = "October 9, 2026"
 CITATION = (
     f"Virginia DEQ, Data Center Air Monitoring Project weekly report, "
-    f"{CITED_REPORT_DATE}, p. {CITED_PAGE}"
+    f"{CITED_REPORT_DATE_WRITTEN}, p. {CITED_PAGE}"
 )
 
 PAIRING_PREFIX = "Always pair with: "
@@ -52,10 +54,9 @@ DESCRIPTION = (
     "appears."
 )
 LINT_NOTE = (
-    'The pairing sentence contains the word "exceedance" because its function is to deny one. '
-    "Automated negation detection was removed from the constraint lint by ruling R1, so this "
-    "disclaimer trips its own term and carries a reviewed exemption in "
-    "docs/constraint-exemptions.json."
+    "The pairing sentence denies that a single hourly reading exceeds the 24-hour standard. "
+    "Since the 2026-11-29 wording (DECISIONS.md D70) it no longer carries the banned term "
+    '"exceedance", so it needs no exemption in docs/constraint-exemptions.json.'
 )
 APPEARS_IN = [
     "the report summary",

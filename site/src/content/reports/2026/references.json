@@ -282,7 +282,7 @@
     {
       "id": "acs2024",
       "publisher": "United States Census Bureau",
-      "title": "American Community Survey, 2020-2024 5-year estimates (acs/acs5), tables B02001, B02015 and DP05, state 51 county 107",
+      "title": "American Community Survey, 2020-2024 5-year estimates (acs/acs5), tables B02001, B02015, and DP05, state 51 county 107",
       "edition_date": "2026-01-29",
       "url": "https://api.census.gov/data/2024/acs/acs5",
       "retrieved": "2026-11-03",
@@ -304,7 +304,7 @@
       "edition_date": "2026-02-27",
       "url": "https://www.pecva.org/wp-content/uploads/Health-Impacts-Vantage-Data-Center-Report-2.pdf",
       "retrieved": "2026-11-16",
-      "note": "An assessment of modelled emissions from one facility's permitted on-site power system, using the EPA COBRA screening tool. Described in section 5.8 as adjacent work on a different question."
+      "note": "An assessment of modeled emissions from one facility's permitted on-site power system, using the EPA COBRA screening tool. Described in section 5.8 as adjacent work on a different question."
     },
     {
       "id": "diversitymonitor2024",

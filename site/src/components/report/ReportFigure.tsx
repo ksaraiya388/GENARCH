@@ -58,7 +58,7 @@ export function ReportFigure({ year, id, tableId, hashColumns }: ReportFigurePro
         <FigureLimitation text={manifest.limitation} cite="deq2026oct09" />
       </figcaption>
       <details className="report-figure-details">
-        <summary>Data table</summary>
+        <summary>Data Table</summary>
         <ReportTable year={year} id={dataTable} hashColumns={hashColumns} compact />
       </details>
     </figure>

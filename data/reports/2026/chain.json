@@ -393,8 +393,8 @@
     "file": "T09_chain_evidence.csv",
     "id": "T09_chain_evidence",
     "row_count": 5,
-    "source_note": "Atlas records pinned in FREEZE.json atlas_inputs, frozen 2026-11-02.",
-    "title": "Mechanism chain evidence by link",
+    "source_note": "Atlas records pinned in FREEZE.json atlas_inputs, frozen November 2, 2026.",
+    "title": "Mechanism Chain Evidence by Link",
     "units": {}
   }
 }

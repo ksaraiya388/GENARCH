@@ -1,5 +1,25 @@
 import deqLimitation from "@/content/deq-limitation.json";
+import type { ReactNode } from "react";
 import { Cite } from "./Cite";
+
+/**
+ * Keeps hyphenated words of the quotation on one line. A line break at the hyphen of
+ * "non-attainment" reads back from the PDF as "non-" + newline, which the D24 matching
+ * rule joins to "nonattainment", so the printed quotation would no longer match DEQ's
+ * text (DECISIONS.md D70: the narrower Times New Roman moved a break onto that hyphen).
+ * The characters are unchanged; only the break opportunity is removed.
+ */
+function unbreakable(text: string): ReactNode[] {
+  return text.split(/(\b\w+-\w+\b)/).map((part, i) =>
+    i % 2 === 1 ? (
+      <span key={i} style={{ whiteSpace: "nowrap" }}>
+        {part}
+      </span>
+    ) : (
+      part
+    )
+  );
+}
 
 /**
  * The single source for the four parts, read from the generated JSON.
@@ -59,7 +79,7 @@ export function DeqLimitation({ variant = "box", id, cite }: DeqLimitationProps)
       data-deq-limitation="true"
     >
       <blockquote className="report-deq-quote">
-        <p>{DEQ_LIMITATION.limitation}</p>
+        <p>{unbreakable(DEQ_LIMITATION.limitation)}</p>
         {/* A paragraph, not a <footer>: print stylesheets hide footer elements as
             site chrome, and the attribution is part of the quotation (D24). */}
         <p className="report-deq-attribution">
@@ -95,15 +115,15 @@ export function FigureLimitation({ text, cite }: { text: string; cite?: string }
   if (at < 0) {
     return (
       <p className="report-figure-limitation" data-figure-limitation="true">
-        {text}
+        {unbreakable(text)}
       </p>
     );
   }
   const end = at + attribution.length;
   return (
     <p className="report-figure-limitation" data-figure-limitation="true">
-      {text.slice(0, end)} <Cite id={cite as string} />
-      {text.slice(end)}
+      {unbreakable(text.slice(0, end))} <Cite id={cite as string} />
+      {unbreakable(text.slice(end))}
     </p>
   );
 }

@@ -624,8 +624,8 @@
     "file": "T08_module_inventory.csv",
     "id": "T08_module_inventory",
     "row_count": 8,
-    "source_note": "Atlas records pinned in FREEZE.json atlas_inputs, frozen 2026-11-02.",
-    "title": "Atlas module inventory",
+    "source_note": "Atlas records pinned in FREEZE.json atlas_inputs, frozen November 2, 2026.",
+    "title": "Atlas Module Inventory",
     "units": {
       "Graph edges": "count",
       "Graph nodes": "count",

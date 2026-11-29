@@ -312,7 +312,7 @@ async function widthGate(page) {
 
 function headerTemplate(fm) {
   return (
-    '<div style="width:100%;font-family:Helvetica,Arial,sans-serif;font-size:7pt;' +
+    '<div style="width:100%;font-family:&quot;Times New Roman&quot;,Times,serif;font-size:7pt;' +
     'color:#555;padding:0 0.6in;display:flex;justify-content:space-between;">' +
     `<span>${escapeHtml(fm.shortTitle)}</span>` +
     `<span>Version ${escapeHtml(fm.version)}</span>` +
@@ -328,7 +328,7 @@ function footerTemplate(fm, mode) {
         "&ndash; not for citation or distribution</div>"
       : "";
   return (
-    '<div style="width:100%;font-family:Helvetica,Arial,sans-serif;font-size:7pt;' +
+    '<div style="width:100%;font-family:&quot;Times New Roman&quot;,Times,serif;font-size:7pt;' +
     'color:#555;padding:0 0.6in;text-align:center;">' +
     draft +
     `<div>${escapeHtml(doi)} &middot; Page <span class="pageNumber"></span> of ` +

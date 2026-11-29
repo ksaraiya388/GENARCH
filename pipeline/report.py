@@ -311,6 +311,26 @@ def compute(fz: Freeze) -> dict:
                 d: v for d, v in means[combo].get(site, {}).items() if d <= RECORD_END
             }
             variants[label] = {"p98": daily.p98(days.values()), "days": len(days)}
+        # Agency staff stated that Table 4 summarizes Kunak's daily averages and
+        # that each covers the previous day. These two variants test that reading:
+        # the value labeled D averages day D-1, and the site's own record window
+        # (first to last complete day of the unshifted series) is applied to the
+        # labels, so the last day of the record falls outside it (AUDIT.md,
+        # day-definition test).
+        for label, combo in (
+            ("clock_prev_day", ("clock", False, None)),
+            ("lst_prev_day", ("standard", False, None)),
+        ):
+            days = {
+                d: v for d, v in means[combo].get(site, {}).items() if d <= RECORD_END
+            }
+            first, last = min(days), max(days)
+            labeled = {
+                d + timedelta(days=1): v
+                for d, v in days.items()
+                if first <= d + timedelta(days=1) <= last
+            }
+            variants[label] = {"p98": daily.p98(labeled.values()), "days": len(labeled)}
         variants["deq_table4"] = DEQ_TABLE4_P98[site]
         results["p98_full"][site] = variants
 
@@ -717,7 +737,7 @@ def build_numbers(fz: Freeze, results: dict) -> NumberRegistry:
         n=l_total,
         window="full frozen record, 18 of 24 valid hours, exact zeros treated as missing",
         method=f"{l_below} of {l_total} complete site-days strictly below 35 microgram per "
-        "cubic metre across the nine Loudoun County sites; the regulatory monitor is not "
+        "cubic meter across the nine Loudoun County sites; the regulatory monitor is not "
         "included",
         inputs=kunak_inputs,
     )
@@ -729,7 +749,7 @@ def build_numbers(fz: Freeze, results: dict) -> NumberRegistry:
         n=a_total,
         window="full frozen record, 18 of 24 valid hours, exact zeros treated as missing",
         method=f"{a_below} of {a_total} complete site-days strictly below 35 microgram per "
-        "cubic metre across all twelve sites, including the three outside Loudoun County; "
+        "cubic meter across all twelve sites, including the three outside Loudoun County; "
         "reported for the methods note only",
         inputs=kunak_inputs,
     )
@@ -744,7 +764,7 @@ def build_numbers(fz: Freeze, results: dict) -> NumberRegistry:
             n=total,
             window="full frozen record, 18 of 24 valid hours, exact zeros treated as missing",
             method=f"{below} of {total} complete site-days strictly below 35 microgram per "
-            "cubic metre at this site",
+            "cubic meter at this site",
             inputs=kunak_inputs,
         )
 
@@ -982,7 +1002,7 @@ def build_numbers(fz: Freeze, results: dict) -> NumberRegistry:
             n=len(ranked),
             window=COMMON_WINDOW,
             method=f"sites whose common-window 98th percentile exceeds 35 microgram per cubic "
-            f"metre, {binning} day binning. Not a NAAQS comparison",
+            f"meter, {binning} day binning. Not a NAAQS comparison",
             inputs=kunak_inputs,
         )
 
@@ -1029,7 +1049,13 @@ def build_numbers(fz: Freeze, results: dict) -> NumberRegistry:
 
     for site, variants in sorted(results["p98_full"].items()):
         code = code_of(site)
-        for label in ("lst_zero_missing", "clock_zero_missing", "clock_zero_kept"):
+        for label in (
+            "lst_zero_missing",
+            "clock_zero_missing",
+            "clock_zero_kept",
+            "clock_prev_day",
+            "lst_prev_day",
+        ):
             got = variants[label]
             reg.add(
                 f"p98.full.{code}.{label}",
@@ -1589,7 +1615,13 @@ def add_audit_keys(fz: Freeze, results: dict, reg: NumberRegistry) -> None:
         inputs=table4_inputs,
     )
     within: dict[str, set] = {}
-    for label in ("lst_zero_missing", "clock_zero_missing", "clock_zero_kept"):
+    for label in (
+        "lst_zero_missing",
+        "clock_zero_missing",
+        "clock_zero_kept",
+        "clock_prev_day",
+        "lst_prev_day",
+    ):
         within[label] = set()
         for site, variants in sorted(full.items()):
             diff = variants[label]["p98"] - variants["deq_table4"]
@@ -1607,6 +1639,53 @@ def add_audit_keys(fz: Freeze, results: dict, reg: NumberRegistry) -> None:
             if abs(half_up(diff, 3)) <= tolerance:
                 within[label].add(site)
     live = active & set(full)
+    # The day-definition test (AUDIT.md): how many of the nine Table 4 rows each
+    # day definition reproduces, zeros treated as missing throughout.
+    day_definition_labels = {
+        "clock_zero_missing": "local clock time days",
+        "lst_zero_missing": "local standard time days",
+        "clock_prev_day": "local clock time days, each labeled with the following date",
+        "lst_prev_day": "local standard time days, each labeled with the following date",
+    }
+    for label, described in day_definition_labels.items():
+        reg.add(
+            f"p98.full.{label}.n_within",
+            len(within[label]),
+            unit="sites",
+            precision=0,
+            n=len(full),
+            window=WHOLE_DAY_WINDOW,
+            method=f"Table 4 sites whose own-record 98th percentile on {described}, zeros "
+            "treated as missing, is within the reproduction tolerance of DEQ's value: "
+            + (", ".join(sorted(code_of(s) for s in within[label])) or "none"),
+            inputs=kunak_inputs + table4_inputs,
+        )
+        reg.add(
+            f"p98.full.{label}.n_within_retired",
+            len(within[label] - live),
+            unit="sites",
+            precision=0,
+            n=len(set(full) - live),
+            window=WHOLE_DAY_WINDOW,
+            method=f"Table 4 sites retired before DEQ's edition cutoff whose own-record "
+            f"98th percentile on {described} is within the reproduction tolerance",
+            inputs=kunak_inputs + table4_inputs,
+        )
+    # Sections 5.4 and 7.3 describe local clock time days as the definition that
+    # reproduces the most of Table 4, and section 3.2 calls the retired-site gap
+    # unexplained because no definition reproduces every row. Fail if either stops
+    # holding, so the wording is rewritten rather than left stale.
+    for label in ("clock_prev_day", "lst_prev_day"):
+        if len(within[label]) > len(within["clock_zero_missing"]):
+            raise ValueError(
+                f"{label} reproduces Table 4 at more sites than clock_zero_missing; "
+                "sections 3.2, 5.4 and 7.3 need new wording"
+            )
+    if any(len(within[label]) == len(full) for label in day_definition_labels):
+        raise ValueError(
+            "a day definition reproduces every Table 4 row; section 3.2 calls the "
+            "retired-site gap unexplained. Rewrite it."
+        )
     reg.add(
         "p98.full.clock_zero_missing.n_within_live",
         len(within["clock_zero_missing"] & live),
@@ -1694,7 +1773,7 @@ def add_audit_keys(fz: Freeze, results: dict, reg: NumberRegistry) -> None:
         window="full frozen record, 18 of 24 valid hours, exact zeros treated as missing, "
         + smoke_days,
         method=f"{below} of {total} complete site-days strictly below 35 microgram per cubic "
-        "metre across the nine Loudoun County sites, smoke window excluded",
+        "meter across the nine Loudoun County sites, smoke window excluded",
         inputs=kunak_inputs,
     )
     for binning, prefix, key in (
@@ -1735,7 +1814,7 @@ def add_audit_keys(fz: Freeze, results: dict, reg: NumberRegistry) -> None:
             n=len(ranked),
             window=window,
             method=f"sites whose common-window 98th percentile exceeds 35 microgram per cubic "
-            f"metre with the smoke window excluded, {binning} day binning. Not a NAAQS "
+            f"meter with the smoke window excluded, {binning} day binning. Not a NAAQS "
             "comparison",
             inputs=kunak_inputs,
         )
@@ -1773,7 +1852,7 @@ def add_audit_keys(fz: Freeze, results: dict, reg: NumberRegistry) -> None:
             n=len(results[key + "_deq_cutoff"]),
             window=cut_window,
             method=f"sites whose common-window 98th percentile under DEQ's stated edition "
-            f"cutoff exceeds 35 microgram per cubic metre, smoke window included, {binning} "
+            f"cutoff exceeds 35 microgram per cubic meter, smoke window included, {binning} "
             "day binning. Not a NAAQS comparison",
             inputs=kunak_inputs,
         )
@@ -1811,7 +1890,7 @@ def add_audit_keys(fz: Freeze, results: dict, reg: NumberRegistry) -> None:
             n=len(ex),
             window=cut_window + ", " + smoke_days,
             method=f"sites whose common-window 98th percentile under DEQ's stated edition "
-            f"cutoff exceeds 35 microgram per cubic metre with the smoke window excluded, "
+            f"cutoff exceeds 35 microgram per cubic meter with the smoke window excluded, "
             f"{binning} day binning. Not a NAAQS comparison",
             inputs=kunak_inputs,
         )
@@ -1846,7 +1925,7 @@ def add_audit_keys(fz: Freeze, results: dict, reg: NumberRegistry) -> None:
             precision=0,
             n=results["share_below_35"]["loudoun"][1],
             window="full frozen record, 18 of 24 valid hours, exact zeros treated as missing",
-            method=f"{what} at or above 35 microgram per cubic metre across the nine Loudoun "
+            method=f"{what} at or above 35 microgram per cubic meter across the nine Loudoun "
             "County sites, local standard time days",
             inputs=kunak_inputs,
         )
@@ -2111,7 +2190,7 @@ def site_key_notes(reg: NumberRegistry) -> list[str]:
         + reg.display("deq.oct09.unit.DC-07")
         + " at DC-07, sensor "
         + reg.display("deq.oct09.unit.DC-08")
-        + " at DC-08 and sensor "
+        + " at DC-08, and sensor "
         + reg.display("deq.oct09.unit.DC-09")
         + " at DC-09.",
     ]
@@ -2303,18 +2382,18 @@ def build_tables(fz: Freeze, results: dict, reg: NumberRegistry) -> list[tables.
         )
     t01 = tables.Table(
         "T01_sources",
-        "Frozen inputs",
+        "Frozen Inputs",
         "Every DEQ and sensor input the report's analysis reads: "
         + reg.display("freeze.n_deq_inputs")
         + " pinned in the data freeze and "
         + reg.display("freeze.n_inputs_pinned_in_keys")
         + " pinned by hash in the keys that read it. Sensor exports are named by site code; each row is identified by its "
         "SHA-256 so the reproduction stays checkable without printing a filename that "
-        "carries a site identifier. The atlas, ancestry and configuration inputs are pinned "
-        "in FREEZE.json under atlas_inputs, ancestry_inputs and config_inputs.",
+        "carries a site identifier. The atlas, ancestry, and configuration inputs are pinned "
+        "in FREEZE.json under atlas_inputs, ancestry_inputs, and config_inputs.",
         "data/reports/2026/FREEZE.json and pipeline/sources/manifest.json.",
         {"Data cutoff": "local clock for sensors, EST for the regulatory monitor"},
-        ["Source", "Origin", "Licence", "Export date", "Data cutoff", "SHA-256"],
+        ["Source", "Origin", "License", "Export date", "Data cutoff", "SHA-256"],
         t01_rows,
         notes=[
             "Export date for the data-freeze sensor exports ("
@@ -2346,7 +2425,7 @@ def build_tables(fz: Freeze, results: dict, reg: NumberRegistry) -> list[tables.
             )
     t02 = tables.Table(
         "T02_site_key",
-        "Site key",
+        "Site Key",
         "Maps each neutral site code to the name DEQ publishes for that location. One row "
         "per unit period, so a unit that moved is listed under each site it occupied. This "
         "table carries no reading value of any kind and none may be added to it.",
@@ -2388,7 +2467,7 @@ def build_tables(fz: Freeze, results: dict, reg: NumberRegistry) -> list[tables.
     ]
     t03 = tables.Table(
         "T03_collocation",
-        "Collocation regressions",
+        "Collocation Regressions",
         "The four regressions at the collocated site, sensor on x and regulatory monitor on "
         "y, each fit stopping at DEQ's " + reg.display("deq.edition_cutoff") + " edition "
         "cutoff. DEQ publishes its coefficients to "
@@ -2423,7 +2502,7 @@ def build_tables(fz: Freeze, results: dict, reg: NumberRegistry) -> list[tables.
     rec = results["reconciliation"]
     t04 = tables.Table(
         "T04_daily_reconciliation",
-        "Daily-average reconciliation, by day",
+        "Daily-Average Reconciliation, by Day",
         "Recomputed 24-hour means of the regulatory monitor against DEQ's published daily "
         "file, truncated to one decimal as DEQ truncates. One row per comparable day; the "
         "summary table's note gives the reason for every day that is not comparable.",
@@ -2451,7 +2530,7 @@ def build_tables(fz: Freeze, results: dict, reg: NumberRegistry) -> list[tables.
     )
     t04s = tables.Table(
         "T04s_daily_summary",
-        "Daily-average reconciliation, summary",
+        "Daily-Average Reconciliation, Summary",
         "The reconciliation in one row. Comparable means the published day survives DEQ's "
         "null-code and logger-invalid exclusions and the recomputed day clears "
         + reg.display("completeness.valid_hours")
@@ -2544,7 +2623,7 @@ def build_tables(fz: Freeze, results: dict, reg: NumberRegistry) -> list[tables.
             )
     t05 = tables.Table(
         "T05_p98_common_window",
-        "98th percentiles on the common window",
+        "98th Percentiles on the Common Window",
         "The "
         + reg.display("p98.common.n_sites")
         + " sensors restricted to the window in which all of them were collecting, under "
@@ -2624,7 +2703,7 @@ def build_tables(fz: Freeze, results: dict, reg: NumberRegistry) -> list[tables.
         )
     t06 = tables.Table(
         "T06_p98_full_record_variants",
-        "98th percentiles over each site's own record",
+        "98th Percentiles Over Each Site's Own Record",
         "The same statistic under three defensible method combinations, plus the first of "
         "them with the smoke window excluded, against the value DEQ published in Table 4 of "
         "its " + reg.display("deq.table4_edition_date")
@@ -2686,7 +2765,7 @@ def build_tables(fz: Freeze, results: dict, reg: NumberRegistry) -> list[tables.
     t07_rows.sort(key=lambda r: (r[0], r[1]))
     t07 = tables.Table(
         "T07_correlation_matrix",
-        "Cross-site hourly correlation",
+        "Cross-Site Hourly Correlation",
         "Pearson correlation of hourly PM2.5 between each pair of the "
         + reg.display("corr.n_sensors")
         + " sensors, pairwise-complete, with exact zeros treated as missing, with the smoke "
@@ -2761,15 +2840,15 @@ def build_figures(
         "smoke_start": correlation.SMOKE_START,
         "smoke_end": correlation.SMOKE_END,
         "lines": [
-            (date(2026, 8, 10), "regulatory data end"),
-            (date(2026, 9, 17), "network\nreconfiguration"),
+            (date(2026, 8, 10), "Regulatory Data End"),
+            (date(2026, 9, 17), "Network\nReconfiguration"),
         ],
     }
     figures.f01_network_timeline(out_dir, spans, marks)
     entries.append(
         {
             "id": "F01_network_timeline",
-            "title": "Sensor network coverage by site code",
+            "title": "Sensor Network Coverage by Site Code",
             "alt_text": (
                 f"A timeline of {reg.display('network.sites_total')} sensor sites through the "
                 f"{reg.display('freeze.cutoff')[:10]} data cutoff. Coverage is uneven: the "
@@ -2799,7 +2878,7 @@ def build_figures(
     entries.append(
         {
             "id": "F02_collocation",
-            "title": "Collocation: sensor against the regulatory monitor",
+            "title": "Collocation: Sensor Against the Regulatory Monitor",
             "alt_text": (
                 "Four scatter panels of paired hourly readings, sensor on the horizontal "
                 "axis and regulatory monitor on the vertical. DEQ's line and the "
@@ -2812,7 +2891,7 @@ def build_figures(
             ),
             "caption": (
                 "Each panel gives DEQ's equation, the recomputed equation, the number of "
-                "paired hours and whether the recomputed values match DEQ at DEQ's own "
+                "paired hours, and whether the recomputed values match DEQ at DEQ's own "
                 "published precision. Every fit stops at the "
                 + reg.display("deq.edition_cutoff")
                 + " edition cutoff. DEQ's equations are those for the window of its "
@@ -2833,13 +2912,13 @@ def build_figures(
     entries.append(
         {
             "id": "F03_daily_reconciliation",
-            "title": "Daily-average reconciliation, regulatory monitor",
+            "title": "Daily-Average Reconciliation, Regulatory Monitor",
             "alt_text": (
                 f"Recomputed daily averages plotted against DEQ's published values for "
                 f"{reg.display('daily.n_days')} comparable days. "
                 f"{reg.display('daily.n_match')} sit on the one-to-one line; the mean absolute "
                 f"difference is {reg.display('daily.mean_abs_diff')} micrograms per cubic "
-                "metre. One day differs."
+                "meter. One day differs."
             ),
             "caption": (
                 "Recomputed 24-hour means against DEQ's published daily file, truncated to "
@@ -2893,7 +2972,7 @@ def build_figures(
     entries.append(
         {
             "id": "F04_p98_by_site",
-            "title": "Record length and one smoke weekend move the 98th percentile",
+            "title": "Record Length and One Smoke Weekend Move the 98th Percentile",
             "alt_text": (
                 "For each site code, the 98th percentile over the site's own record and over "
                 "the common window, joined by a line, and below them the common-window value "
@@ -2934,10 +3013,10 @@ def build_figures(
     entries.append(
         {
             "id": "F05_correlation_heatmap",
-            "title": "Cross-site hourly PM2.5 correlation",
+            "title": "Cross-Site Hourly PM2.5 Correlation",
             "alt_text": (
                 f"A {reg.display('p98.common.n_sites')}-by-{reg.display('p98.common.n_sites')} "
-                "matrix of pairwise correlations, every cell labelled. All "
+                "matrix of pairwise correlations, every cell labeled. All "
                 f"{reg.display('corr.n_pairs')} pairs fall between {reg.display('corr.min')} and "
                 f"{reg.display('corr.max')}, so the sensors largely rise and fall together "
                 "across the network."
@@ -2974,7 +3053,7 @@ def build_figures(
             {
                 "id": "F06_ancestry_composition",
                 "title": (
-                    "Who the asthma GWAS evidence was measured in, and who lives in "
+                    "Who the Asthma GWAS Evidence Was Measured in, and Who Lives in "
                     "Loudoun County"
                 ),
                 "alt_text": (
@@ -2986,7 +3065,7 @@ def build_figures(
                 ),
                 "caption": (
                     "Upper panel: initial-stage discovery individuals across the asthma "
-                    f"studies in GWAS Catalog release {anc['release']}, by the catalogue's "
+                    f"studies in GWAS Catalog release {anc['release']}, by the catalog's "
                     "broad ancestral category. Lower panel: Loudoun County residents by "
                     f"self-identified race, {anc['acs']['dataset']}, table B02001. "
                     + ancestry_report.ACS_CATEGORY_SENTENCE
@@ -3133,7 +3212,7 @@ def build_inventory(fz: Freeze, out_dir: Path) -> dict:
 
     table = tables.Table(
         "T08_module_inventory",
-        "Atlas module inventory",
+        "Atlas Module Inventory",
         "Record counts for every atlas module at the atlas freeze date, with each module's "
         "status. The knowledge graph's counts are the committed published figures: the graph "
         "is not reproducible from the current pipeline, which is why its status differs from "
@@ -3271,7 +3350,7 @@ def build_chain(fz: Freeze, out_dir: Path) -> dict:
 
     table = tables.Table(
         "T09_chain_evidence",
-        "Mechanism chain evidence by link",
+        "Mechanism Chain Evidence by Link",
         "Each link of the published "
         + reg.display("chain.steps")
         + "-step chain with its evidence class and where that class comes from. "

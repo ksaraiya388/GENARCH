@@ -17,20 +17,31 @@
   color: var(--cool-gray-light);
 }
 
-/* A general-purpose set-apart block. `callout` is used by the report components and
-   is defined here because the global stylesheet has no such class yet. */
+/* Every part of the report is set in Times New Roman: headings, prose, tables,
+   captions, hashes and the command listing (DECISIONS.md D70). The figures are drawn
+   in the same family by pipeline/report_lib/figures.py. */
+.report-article,
+.report-article *,
+.report-print-page,
+.report-print-page * {
+  font-family: "Times New Roman", Times, "Liberation Serif", serif;
+}
+
+/* A set-apart note. It has no border and no fill (DECISIONS.md D70): it reads as an
+   addition to the paragraph before it through the space above it and its bold
+   run-in title, not through a box. */
 .callout {
-  background-color: rgba(45, 212, 191, 0.06);
-  border: 1px solid rgba(45, 212, 191, 0.18);
-  border-radius: 6px;
-  padding: 1rem 1.125rem;
-  margin: 1.5rem 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  margin: 1.25rem 0;
 }
 
 .report-callout-title {
-  font-weight: 600;
+  font-weight: 700;
   color: var(--white-soft);
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.25rem;
 }
 
 /* ----------------------------------------------------------------------- cover */
@@ -80,6 +91,10 @@
   font-weight: 600;
 }
 
+.report-cover-affiliation {
+  display: block;
+}
+
 .report-cover-apa,
 .report-cover-credit {
   font-size: 0.875rem;
@@ -103,7 +118,6 @@
 }
 
 .report-hash {
-  font-family: var(--font-mono, monospace);
   word-break: break-all;
 }
 
@@ -191,13 +205,14 @@
 /* -------------------------------------------------------------- DEQ limitation */
 
 .report-deq-box {
-  background-color: rgba(45, 212, 191, 0.06);
-  border: 1px solid rgba(45, 212, 191, 0.18);
+  background: none;
+  border: none;
 }
 
+/* No rule beside the quotation: it aligns with the body text (DECISIONS.md D70). */
 .report-deq-quote {
-  border-left: 3px solid var(--teal-soft);
-  padding-left: 0.875rem;
+  border-left: none;
+  padding-left: 0;
   margin: 0;
 }
 
@@ -406,7 +421,6 @@
   border-radius: 4px;
   padding: 0.75rem;
   overflow-x: auto;
-  font-family: var(--font-mono, monospace);
   font-size: 0.8125rem;
   line-height: 1.55;
 }

@@ -1557,3 +1557,78 @@ Agency staff replied on 2026-11-20 and asked that their answers not be attribute
 2026-11-21: No DEQ weekly edition was published for 2026-11-13 and the project page gave no notice; the 2026-11-20 edition was diffed against 2026-11-06.
 2026-11-21: Kunak relabelled pw-police-west from 'PW Police Dept. West' to 'PW Police Department West' between the 2026-11-08 and 2026-11-20 exports; the 371 earlier rows are unchanged; label updated in the staging map, site history and site_codes.json. Post-freeze; the 2026 report is unaffected.
 2026-11-22: Revisions of previously published Kunak values, from a comparison of consecutive exports. The 2026-11-20 export changes 41 values at camp-snyder over 23 hours, 2026-10-28 07:00 to 2026-10-29 07:00 EST (23 PM2.5, 17 NO2, 1 CO; largest PM2.5 29.66 to 23.85), and restores one hour at evergreen-cc, 2026-09-17 13:00 local, with the values it carried through the 2026-10-10 export. An earlier revision: the 2026-10-29 export sets CO to 0 at ashburn-collocated for 4,445 hours, 2026-04-08 00:00 to 2026-10-10 23:00 local, every non-zero CO reading in the 2026-10-10 export. In every export since, the first non-zero CO reading at ashburn-collocated after 2026-04-07 is 2026-10-22 22:00 local, after the apex-08 swap; the zeroed span coincides with the apex-05 occupancy (2026-04-08 to 2026-10-22). No cause is inferred. Hours dropped from later exports: 12 each at camp-snyder and vdot-mkc (2026-09-26 export); one at camp-snyder, one at evergreen-cc and two at vdot-mkc (2026-10-29 export). The 2026-08-10 exports compared with the 2026-10-10 exports show no rewritten values. Prince William County sites and CO are outside v1 scope, and the report reads frozen inputs; the 2026 report is unaffected.
+
+## Day-definition test (2026-11-29)
+
+From the DEQ review amendments, Part C, which had not run. Agency staff stated that Table 4 summarizes Kunak's daily averages and that each daily average covers the previous day. Four day definitions were computed per site and compared with Table 4 of the 2026-08-07 edition (frozen PDF, p. 24):
+
+- a. local clock day (`ts_raw` minus one hour)
+- b. local standard day (`ts_est`)
+- c. as a, each day labeled with the following date (the value dated D averages day D-1), with the site's record window applied to the labels
+- d. as c, on local standard days
+
+Inputs: the original analysis inputs (`freeze-2026/aug-2026/`) for the six sites they cover; the three early-retired sites (DC-03, DC-05, DC-07) are not in that set, so their rows come from the frozen 2026-10-10 exports, whose records for those sites ended in May and June. Definitions a and b give the same values from either input set at every site (they equal the existing `p98.full.*` keys, which read the frozen exports). 18 of 24 valid hours, exact zeros treated as missing, untruncated means, NumPy linear p98, whole days through 2026-08-07. The record window is the first to last complete day of the unshifted series, so c and d lose the record's first day and the label of its last day falls outside the window: each has one record day fewer than a or b. Table 4 prints mean, standard deviation, median and 98th percentile, and no record-day count; record days are GENARCH's own. SD is the sample standard deviation. Reproduction is judged as the report judges it, p98 within 0.05 µg/m³ (`p98.reproduction_tolerance`); "all three" also needs mean and median to round half-up to DEQ's one decimal.
+
+| Site | Def | Record days | Labels | Mean | DEQ | Median | DEQ | SD | DEQ | p98 | DEQ | Diff |
+|---|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| DC-09 | a | 122 | 2026-04-08 to 2026-08-07 | 7.40 | 7.4 | 5.04 | 5.0 | 9.93 | 9.9 | 23.819 | 23.8 | +0.019 ✓ |
+| DC-09 | b | 122 | 2026-04-08 to 2026-08-07 | 7.40 | 7.4 | 5.03 | 5.0 | 9.82 | 9.9 | 24.882 | 23.8 | +1.082 |
+| DC-09 | c | 121 | 2026-04-09 to 2026-08-07 | 7.42 | 7.4 | 5.06 | 5.0 | 9.97 | 9.9 | 23.839 | 23.8 | +0.039 ✓ |
+| DC-09 | d | 121 | 2026-04-09 to 2026-08-07 | 7.42 | 7.4 | 5.08 | 5.0 | 9.85 | 9.9 | 24.898 | 23.8 | +1.098 |
+| DC-04 | a | 84 | 2026-05-15 to 2026-08-07 | 9.25 | 9.3 | 6.68 | 6.6 | 11.44 | 11.4 | 31.398 | 31.4 | -0.002 ✓ |
+| DC-04 | b | 84 | 2026-05-15 to 2026-08-07 | 9.25 | 9.3 | 6.52 | 6.6 | 11.30 | 11.4 | 30.725 | 31.4 | -0.675 |
+| DC-04 | c | 83 | 2026-05-16 to 2026-08-07 | 9.30 | 9.3 | 6.74 | 6.6 | 11.50 | 11.4 | 31.708 | 31.4 | +0.308 |
+| DC-04 | d | 83 | 2026-05-16 to 2026-08-07 | 9.31 | 9.3 | 6.66 | 6.6 | 11.36 | 11.4 | 30.979 | 31.4 | -0.421 |
+| DC-01 | a | 152 | 2026-03-09 to 2026-08-07 | 8.05 | 8.1 | 6.24 | 6.2 | 8.72 | 8.7 | 25.466 | 25.5 | -0.034 ✓ |
+| DC-01 | b | 152 | 2026-03-09 to 2026-08-07 | 8.05 | 8.1 | 6.18 | 6.2 | 8.64 | 8.7 | 25.846 | 25.5 | +0.346 |
+| DC-01 | c | 151 | 2026-03-10 to 2026-08-07 | 8.07 | 8.1 | 6.25 | 6.2 | 8.74 | 8.7 | 25.497 | 25.5 | -0.003 ✓ |
+| DC-01 | d | 151 | 2026-03-10 to 2026-08-07 | 8.07 | 8.1 | 6.18 | 6.2 | 8.66 | 8.7 | 25.878 | 25.5 | +0.378 |
+| DC-02 | a | 148 | 2026-03-09 to 2026-08-06 | 5.57 | 5.6 | 3.58 | 3.6 | 7.41 | 7.4 | 18.419 | 18.4 | +0.019 ✓ |
+| DC-02 | b | 149 | 2026-03-09 to 2026-08-06 | 5.61 | 5.6 | 3.54 | 3.6 | 7.27 | 7.4 | 20.772 | 18.4 | +2.372 |
+| DC-02 | c | 147 | 2026-03-10 to 2026-08-06 | 5.56 | 5.6 | 3.56 | 3.6 | 7.44 | 7.4 | 18.477 | 18.4 | +0.077 |
+| DC-02 | d | 148 | 2026-03-10 to 2026-08-06 | 5.60 | 5.6 | 3.53 | 3.6 | 7.29 | 7.4 | 20.779 | 18.4 | +2.379 |
+| DC-08 | a | 120 | 2026-04-08 to 2026-08-07 | 7.91 | 7.9 | 5.19 | 5.2 | 11.06 | 11.1 | 26.200 | 26.0 | +0.200 |
+| DC-08 | b | 120 | 2026-04-08 to 2026-08-07 | 7.93 | 7.9 | 5.15 | 5.2 | 10.90 | 11.1 | 27.198 | 26.0 | +1.198 |
+| DC-08 | c | 119 | 2026-04-09 to 2026-08-07 | 7.95 | 7.9 | 5.24 | 5.2 | 11.10 | 11.1 | 26.260 | 26.0 | +0.260 |
+| DC-08 | d | 119 | 2026-04-09 to 2026-08-07 | 7.96 | 7.9 | 5.22 | 5.2 | 10.94 | 11.1 | 27.222 | 26.0 | +1.222 |
+| DC-06 | a | 51 | 2026-06-18 to 2026-08-07 | 11.29 | 11.3 | 8.60 | 8.6 | 14.10 | 14.1 | 40.442 | 40.4 | +0.042 ✓ |
+| DC-06 | b | 51 | 2026-06-18 to 2026-08-07 | 11.28 | 11.3 | 8.66 | 8.6 | 13.92 | 14.1 | 38.215 | 40.4 | -2.185 |
+| DC-06 | c | 50 | 2026-06-19 to 2026-08-07 | 11.43 | 11.3 | 8.75 | 8.6 | 14.21 | 14.1 | 41.572 | 40.4 | +1.172 |
+| DC-06 | d | 50 | 2026-06-19 to 2026-08-07 | 11.42 | 11.3 | 8.75 | 8.6 | 14.02 | 14.1 | 39.363 | 40.4 | -1.037 |
+| DC-07 | a | 82 | 2026-03-09 to 2026-05-30 | 4.13 | 4.2 | 3.60 | 3.5 | 2.34 | 2.3 | 9.341 | 9.7 | -0.359 |
+| DC-07 | b | 82 | 2026-03-09 to 2026-05-30 | 4.13 | 4.2 | 3.50 | 3.5 | 2.35 | 2.3 | 9.730 | 9.7 | +0.030 ✓ |
+| DC-07 | c | 81 | 2026-03-10 to 2026-05-30 | 4.18 | 4.2 | 3.62 | 3.5 | 2.31 | 2.3 | 9.345 | 9.7 | -0.355 |
+| DC-07 | d | 81 | 2026-03-10 to 2026-05-30 | 4.18 | 4.2 | 3.51 | 3.5 | 2.32 | 2.3 | 9.732 | 9.7 | +0.032 ✓ |
+| DC-03 | a | 66 | 2026-03-09 to 2026-05-13 | 5.68 | 5.7 | 4.84 | 4.9 | 3.12 | 3.1 | 14.252 | 14.5 | -0.248 |
+| DC-03 | b | 66 | 2026-03-09 to 2026-05-13 | 5.68 | 5.7 | 4.95 | 4.9 | 3.13 | 3.1 | 14.519 | 14.5 | +0.019 ✓ |
+| DC-03 | c | 65 | 2026-03-10 to 2026-05-13 | 5.71 | 5.7 | 4.89 | 4.9 | 3.13 | 3.1 | 14.292 | 14.5 | -0.208 |
+| DC-03 | d | 65 | 2026-03-10 to 2026-05-13 | 5.71 | 5.7 | 5.00 | 4.9 | 3.15 | 3.1 | 14.570 | 14.5 | +0.070 |
+| DC-05 | a | 100 | 2026-03-09 to 2026-06-16 | 4.57 | 4.6 | 4.04 | 3.9 | 2.37 | 2.4 | 10.355 | 10.2 | +0.155 |
+| DC-05 | b | 100 | 2026-03-09 to 2026-06-16 | 4.57 | 4.6 | 3.83 | 3.9 | 2.39 | 2.4 | 10.196 | 10.2 | -0.004 ✓ |
+| DC-05 | c | 99 | 2026-03-10 to 2026-06-16 | 4.60 | 4.6 | 4.09 | 3.9 | 2.36 | 2.4 | 10.366 | 10.2 | +0.166 |
+| DC-05 | d | 99 | 2026-03-10 to 2026-06-16 | 4.60 | 4.6 | 3.86 | 3.9 | 2.38 | 2.4 | 10.217 | 10.2 | +0.017 ✓ |
+
+✓ marks a p98 within 0.05.
+
+| Definition | p98 within 0.05, of 9 | Live sites, of 6 | Retired sites, of 3 | p98, mean and median all reproduce |
+|---|---:|---:|---:|---:|
+| a. local clock day | 5 | 5 | 0 | 3 |
+| b. local standard day | 3 | 0 | 3 | 1 |
+| c. clock day, labeled with the following date | 2 | 2 | 0 | 1 |
+| d. standard day, labeled with the following date | 2 | 0 | 2 | 2 |
+
+Result: labeling each day with the following date reproduces fewer Table 4 rows than either unshifted definition. Under clock days it holds DC-01 and DC-09 and loses DC-02, DC-04 and DC-06; under standard days it holds two of the three retired sites and loses DC-03 (+0.070). No definition reproduces every site, so the gap at the three retired sites stays unexplained. Definition a, which the report already states reproduces the most of Table 4, still does; the stop condition of ruling 10 is not met and sections 5.4 and 7.3 keep their wording.
+
+2026-11-29 keys: new `p98.full.<code>.clock_prev_day`, `.lst_prev_day`, `.diff_clock_prev_day`, `.diff_lst_prev_day` and `p98.full.<label>.n_within`, `.n_within_retired` for the four definitions (44 keys). Every existing key value is byte-identical to HEAD and to draft-9 (534 keys before, 578 after). The generator fails if c or d reproduces more sites than a, or if any definition reproduces all nine.
+2026-11-29 text: section 3.2 no longer states that DEQ's tables bin by local clock time; it gives the staff statement and the test result from the keys above. The Appendix C glossary entry and the `pipeline/report_lib/daily.py` docstring are amended the same way; docs/PERCENTILE_METHOD.md's convention table names the result.
+
+## Draft-9 rulings (2026-11-29)
+
+2026-11-29 R1: summary, "identical with the coefficients" reads "agree with the coefficients".
+2026-11-29 R2: summary and section 5.4, "whole days through August 7, 2026; DEQ's edition cutoff is 07:00 EST that morning, and the result is the same under either" (`network.common_window.end`, `deq.edition_cutoff` fmt time). The claim holds on the existing cutoff keys: `p98.common.n_above_35` and `.deq_cutoff` are 5 and 5, `p98.common_clock.n_above_35` 5 and 5, the smoke-excluded counts 0 and 0 under both definitions, and DC-06 ranks fourth in all eight. Section 5.4's sentence is restructured to carry it ("Here the comparison is restricted ... Over that window, ..."). Section 5.4's later sentence on the cutoff and Appendix C already distinguish the two and are unchanged.
+2026-11-29 R3: section 2, the post-freeze export that revised Kunak values is dated November 20, 2026 (AUDIT "DEQ weekly ingest 2026-11-20"; commit 80d6976). No export from November 26 exists.
+2026-11-29 R4: section 2 names three freezes (`freeze.taken_at`, `inventory.frozen_at`, `ancestry.frozen_at`) and carries the ruled fingerprint sentence.
+2026-11-29 R5: summary disclaimer reads "Nothing in this report links a measured exposure to a health outcome in any person"; the constraint-ok marker is removed and the lint passes it (52 baselined, 0 new). The required-sentence test is updated.
+2026-11-29 R6: DEQ_REPORT_LIMITATION's text is identical at every occurrence: deq-limitation.json `limitation`, CONTEXT.md section 3, the four sensor-figure manifests, the built report page (7), print page (6) and /community/data-center-alley (1), compared on rendered text after the site build, and the PDF (test_report_pdf).
+2026-11-29 R7: captions unchanged.
+2026-11-29 gates: generator rerun; validate, ruff, pytest, tsc, ESLint, constraint lint (52 baselined, 0 new), mojibake and the PDF post-check pass; REVIEW_NOTES regenerated (458 sentences, 0 review markers); draft-10 built, 51 pages, 13 tables inside their containers.

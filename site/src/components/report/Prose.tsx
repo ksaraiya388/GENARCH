@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { headingText } from "@/lib/report-text";
 
 /**
  * Structural primitives for the report body.
@@ -33,9 +34,11 @@ export function Section({ number, title, id, children, pageBreak = true }: Secti
       data-report-section={number ?? id}
     >
       <h2 id={headingId} className="report-h2">
-        {number ? <span className="report-section-number">{number}</span> : null}
+        {/* A top-level number prints with a period, "1. Scope", beside subsections
+            numbered "1.1" (DECISIONS.md D70). */}
+        {number ? <span className="report-section-number">{number}.</span> : null}
         {number ? " " : null}
-        {title}
+        {headingText(title)}
       </h2>
       {children}
     </section>
@@ -57,7 +60,7 @@ export function Sub({ number, title, id, children }: SubProps) {
       <h3 id={headingId} className="report-h3">
         {number ? <span className="report-section-number">{number}</span> : null}
         {number ? " " : null}
-        {title}
+        {headingText(title)}
       </h3>
       {children}
     </section>
@@ -93,7 +96,7 @@ export function Callout({
 }) {
   return (
     <aside className="callout report-callout" id={id}>
-      {title ? <p className="report-callout-title">{title}</p> : null}
+      {title ? <p className="report-callout-title">{headingText(title)}</p> : null}
       {children}
     </aside>
   );
@@ -126,7 +129,7 @@ export function Glossary({ children }: { children: ReactNode }) {
 export function Term({ term, children }: { term: string; children: ReactNode }) {
   return (
     <div className="report-glossary-entry">
-      <dt>{term}</dt>
+      <dt>{headingText(term)}</dt>
       <dd>{children}</dd>
     </div>
   );

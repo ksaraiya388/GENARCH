@@ -20,6 +20,8 @@ from pathlib import Path
 
 import pytest
 
+from pipeline.report_lib.text import chem
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 YEAR = "2026"
 DRAFTS = REPO_ROOT / "docs" / "report-2026" / "drafts"
@@ -179,6 +181,11 @@ def test_every_figure_and_its_data_table_reach_the_pdf(text: str) -> None:
         rows = (data / manifest["file"]).read_text(encoding="utf-8").splitlines()
         assert len(rows) > 1
         probes = [rows[1].split(",")[0].strip('"'), manifest["columns"][-1]]
+        # Cells print dates as MM/DD/YYYY and formulas with subscripts (DECISIONS.md D70).
+        probes = [
+            chem(re.sub(r"^(\d{4})-(\d{2})-(\d{2})", lambda m: f"{m[2]}/{m[3]}/{m[1]}", probe))
+            for probe in probes
+        ]
         for probe in probes:
             assert squash(probe) in flat, (
                 f"{figure['id']}: {probe!r} from its data table {manifest['id']} did "

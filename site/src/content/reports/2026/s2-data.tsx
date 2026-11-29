@@ -1,74 +1,65 @@
 import { Cite, EditionDate, N, P, Section } from "./bound";
 
+/** Data and provenance. The wording is the author's (2026-11-29, DECISIONS.md D70). */
 export function DataAndProvenance() {
   return (
     <Section number="2" id="data" title="Data and provenance">
       <P>
-        Every DEQ and sensor input the analysis reads is listed in Appendix A with its
-        origin, its licence, its export date, its data cutoff and its SHA-256; the atlas,
-        ancestry and configuration inputs are pinned by hash in the same freeze file. The
-        sensor exports are named there by neutral site code rather than by filename,
-        because the published filenames carry a site identifier that the project&apos;s
-        content constraints keep out of public output. There are{" "}
-        <N k="freeze.n_deq_inputs" /> such inputs pinned in the freeze: the hourly sensor
-        exports, as two input sets because the collocation reproduction reads the exports
-        the original analysis was computed from rather than the later ones; the regulatory
-        monitor files released under the records request; and the DEQ weekly editions the
-        published figures are taken from. A further{" "}
-        <N k="freeze.n_inputs_pinned_in_keys" />, DEQ&apos;s 2026-08-21 edition, which
-        prints a different fit for one regression over a longer window and is transcribed
-        for section 5.2, is pinned by hash in the keys that read it rather than in the
-        freeze, and is listed in Appendix A beside the others.
+        All the inputs taken from the DEQ and sensors can be found in Appendix A along
+        with its origin, license, export date, data cutoff, and its SHA-256. It is
+        important to note that the sensor exports listed in Appendix A use site code for
+        naming rather than the filename; this is because the published filenames carry a
+        site identifier that this project&apos;s constraints would like to refrain from
+        sharing. In total, there are <N k="freeze.n_deq_inputs" /> file inputs where such
+        naming is used, and they are in the following categories: the hourly sensor
+        exports, the regulatory monitor files released under the records request, and the
+        DEQ weekly editions which published figures are taken from.
       </P>
 
       <P>
-        The sensor data are hourly exports from the Kunak dashboard DEQ publishes the
-        network through <Cite id="deqdashboard" />. Two properties of that dashboard
-        shape how it has to be read. The first is that values appear as soon as they
-        are detected, before any quality assurance, which the dashboard states itself;
-        the files carry no null code, flag or qualifier column, so a suspect hour cannot
-        be told from a good one on the sensor side. The second is that the dashboard
-        backfills hours that were previously absent, and it does so without notice. Every
-        export in the freeze therefore records its own export date and its own data
-        cutoff, and the report states which of the two input sets each result was
-        computed from.
+        GENARCH uses sensor data (hourly exports) from the Kunak network dashboard, which
+        the Virginia DEQ publishes through <Cite id="deqdashboard" />. When reading the
+        data, it is beneficial to know that values appear as soon as they are detected,
+        this means it is recorded before any quality assurance of the data; also, the
+        files carry no way of distinguishing a dangerous suspect hour from a good one on
+        the sensor side. A later export on November 20, 2026 revised previously published
+        values at a site, but this is outside this report&apos;s scope; the dashboard can
+        change values as well as fill in any gaps. Therefore, each export in the freeze
+        records its own export date and its own data cutoff, and the report also states
+        which of the two input sets each result was computed from.
       </P>
 
       <P>
-        Comparing the exports taken for the original August analysis against those
-        taken for the freeze, <N k="freeze.backfilled_zero_hours" /> hours that had been
-        missing have since been filled with rows in which every pollutant channel reads
-        zero. A row in which every channel reads zero is treated as missing throughout
-        this work, so those hours stay missing, and the one place where that decision
-        changes a published figure is recorded with the figure rather than folded into
-        it.
+        After cross-checking the exports taken for the original August analysis against
+        those taken for the data freeze, there were{" "}
+        <N k="freeze.backfilled_zero_hours" fmt="word" /> hours that had been missing
+        which have since been filled with rows where every pollutant channel reads zero. A
+        row in which every channel reads zero can simply be treated as missing throughout
+        this report.
       </P>
 
       <P>
-        The regulatory monitor data came through a Virginia Freedom of Information Act
-        request, 26-4646, released in full with no redactions and at no cost{" "}
-        <Cite id="foia264646" />. That release is the binding constraint on two of the
-        four results: the hourly files end <N k="regulatory.record_end" /> and the last
-        complete day is <N k="regulatory.last_complete_day" />, so no collocation fit and
-        no daily reconciliation can extend past that date, whatever the sensor record
-        does. A follow-up request (26-6715, filed{" "}
-        <EditionDate id="foia266715" />) is open <Cite id="foia266715" />.
+        I was able to access the regulatory monitor data through a Virginia Freedom of
+        Information Act request, 26-4646, which is now released in full with no redactions
+        and at no cost; this can be found at <Cite id="foia264646" />. Both the
+        collocation fits and daily reconciliation compare the sensor data with the
+        regulatory monitor. Since the hourly data in that release stopped on August 10th,
+        the comparisons of collocation fits and daily reconciliation also ended there,
+        with August 9th being the last complete day of data. A follow-up request (26-6715)
+        was filed on <EditionDate id="foia266715" /> and is also open{" "}
+        <Cite id="foia266715" />.
       </P>
 
       <P>
-        The freeze itself was taken on <N k="freeze.taken_at" /> at commit{" "}
-        <N k="freeze.commit" group={false} />. That hash is the one recorded when the
-        freeze was taken; a history rewrite on <N k="freeze.rewrite_date" /> changed
-        commit identifiers and no file content, and the same tree is now commit{" "}
-        <N k="freeze.commit_rewritten" group={false} />. The atlas half was frozen
-        separately on <N k="inventory.frozen_at" /> once the atlas records had settled,
-        and the ancestry inputs on <N k="ancestry.frozen_at" />. The freeze pins each
-        input by hash and the generator refuses to read a file whose hash no longer
-        matches, which is what makes the weekly DEQ ingest safe: new editions keep
-        arriving and keep being recorded, and none of them moves a number in this
-        report. The configuration inputs the generator needs (the source manifest,
-        the sensor site history and the site-code lookup) are pinned as frozen copies for
-        the same reason.
+        Three freezes on the report&apos;s data are listed here. First, the monitoring
+        data was locked on <N k="freeze.taken_at" />. Second, the actual atlas records
+        were separately fixed on <N k="inventory.frozen_at" />. Third, the ancestry inputs
+        were fixed on <N k="ancestry.frozen_at" />. On each of those dates a copy of every
+        input file was saved with a fingerprint of its contents (the SHA-256 values in
+        Appendix A), and the code that builds this report checks every file against its
+        fingerprint and will not run if any file has changed. Because DEQ publishes new editions every week, they
+        are constantly being recorded in the atlas; however, none of them alter any
+        numbers or data in this report.
       </P>
     </Section>
   );

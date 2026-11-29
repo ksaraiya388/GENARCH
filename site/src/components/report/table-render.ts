@@ -89,7 +89,7 @@ const HEADER_SYLLABLES: Record<string, string> = {
   ancestry: "an-ces-try",
   Evidence: "Ev-i-dence",
   evidence: "ev-i-dence",
-  Licence: "Li-cence",
+  License: "Li-cense",
   GENARCH: "GEN-ARCH",
   squared: "squared",
   Records: "Rec-ords",
@@ -103,24 +103,24 @@ export function softHyphenate(text: string): string {
   );
 }
 
-const KUNAK_LICENCE =
+const KUNAK_LICENSE =
   "Fully redistributable with credit that the data belong to Virginia DEQ, confirmed by " +
   "agency staff. Preferred attribution line pending from DEQ Communications.";
-const FOIA_LICENCE =
+const FOIA_LICENSE =
   "Public records released in full under the Virginia Freedom of Information Act, no " +
   "redactions, no cost. Credit Virginia DEQ.";
-const DEQ_REPORT_LICENCE =
+const DEQ_REPORT_LICENSE =
   "Public record. Redistributable with credit to Virginia DEQ, confirmed by agency staff.";
 
 const NR_NOTE =
-  "NR is the catalogue's own label for a sample whose ancestry was not reported.";
+  "NR is the catalog's own label for a sample whose ancestry was not reported.";
 
 export const TABLE_RENDER: Record<string, TableRender> = {
   T01_sources: {
     widths: {
       Source: "1.49in",
       Origin: "1.35in",
-      Licence: "0.62in",
+      License: "0.62in",
       "Export date": "0.84in",
       "Data cutoff": "0.7in",
       "SHA-256": "1.46in",
@@ -135,11 +135,11 @@ export const TABLE_RENDER: Record<string, TableRender> = {
         "rather than dashboard exports; their retrieval dates are in the Sources list.",
     ],
     shortLabels: {
-      column: "Licence",
+      column: "License",
       labels: {
-        [KUNAK_LICENCE]: "Sensor data",
-        [FOIA_LICENCE]: "FOIA release",
-        [DEQ_REPORT_LICENCE]: "DEQ edition",
+        [KUNAK_LICENSE]: "Sensor data",
+        [FOIA_LICENSE]: "FOIA release",
+        [DEQ_REPORT_LICENSE]: "DEQ edition",
       },
     },
   },
@@ -205,7 +205,7 @@ export const TABLE_RENDER: Record<string, TableRender> = {
     notes: [
       "A half-count arises where a sample naming two categories is split equally " +
         "between them.",
-      NR_NOTE + " Other is the catalogue's own residual category.",
+      NR_NOTE + " Other is the catalog's own residual category.",
     ],
   },
   T11_loci_by_ancestry: {

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import referencesDoc from "@/content/reports/2026/references.json";
 import { separatorBreaks } from "./breaks";
 import { tableLabel } from "./labels";
+import { namedDate, proseText } from "@/lib/report-text";
 
 export interface LiteratureEntry {
   id: string;
@@ -81,7 +82,7 @@ export function Cite({ id }: { id: string }) {
 /**
  * The edition date of a lettered source, as its own reference entry records it.
  *
- * Prose that names "DEQ's 2026-10-09 edition" takes the date from here rather than
+ * Prose that names "DEQ's October 9, 2026 edition" takes the date from here rather than
  * typing it, so the date in a sentence and the date in the Sources list are one
  * value. Throws on an id that is not a source, which fails the build.
  */
@@ -95,7 +96,7 @@ export function EditionDate({ id }: { id: string }) {
   }
   return (
     <span className="report-edition-date" data-edition-of={id}>
-      {entry.edition_date}
+      {namedDate(entry.edition_date)}
     </span>
   );
 }
@@ -110,7 +111,7 @@ function noteText(note: string): ReactNode {
   const parts = note.split(/\{(table|cite):([A-Za-z0-9_]+)\}/);
   const out: ReactNode[] = [];
   for (let i = 0; i < parts.length; i += 3) {
-    out.push(parts[i]);
+    out.push(proseText(parts[i]));
     if (i + 2 >= parts.length) break;
     const kind = parts[i + 1];
     const ref = parts[i + 2];
@@ -140,7 +141,7 @@ export function References() {
       <h3 id="references-literature-heading">Literature</h3>
       <p className="report-references-note">
         Every entry carries a DOI, checked against Crossref on the date given: the title,
-        first author and year of the record the DOI resolves to match the entry.
+        first author, and year of the record the DOI resolves to match the entry.
       </p>
       <ol className="report-references-list report-references-numbered">
         {LITERATURE.map((entry, i) => (
@@ -154,7 +155,10 @@ export function References() {
             <span className="report-references-verification">
               {" "}
               Verified: {entry.verification.method}
-              {entry.verification.checked_at ? `, ${entry.verification.checked_at}` : ""}.
+              {entry.verification.checked_at
+                ? `, ${namedDate(entry.verification.checked_at)}`
+                : ""}
+              .
             </span>
           </li>
         ))}
@@ -162,8 +166,8 @@ export function References() {
 
       <h3 id="references-sources-heading">Sources</h3>
       <p className="report-references-note">
-        Agency documents, regulations and dataset releases. None of these carries a DOI,
-        so each is given by publisher, title, edition or version date, a stable address
+        Agency documents, regulations, and dataset releases. None of these carries a DOI,
+        so each is given by publisher, title, edition or version date, a stable address,
         and the date it was retrieved.
       </p>
       <ol className="report-references-list report-references-lettered">
@@ -172,15 +176,15 @@ export function References() {
             {entry.on_file || !entry.url ? (
               // Correspondence held by the author: named, dated and on file (D64).
               <>
-                {entry.publisher}, {entry.title}, {entry.edition_date}, on file.
+                {entry.publisher}, {proseText(entry.title)}, {namedDate(entry.edition_date)}, on file.
               </>
             ) : (
               <>
-                {entry.publisher}. {entry.title}. {entry.edition_date}.{" "}
+                {entry.publisher}. {proseText(entry.title)}. {namedDate(entry.edition_date)}.{" "}
                 <a href={entry.url} className="report-doi">
                   {separatorBreaks(entry.url)}
                 </a>{" "}
-                Retrieved {entry.retrieved}.
+                Retrieved {namedDate(entry.retrieved ?? "")}.
               </>
             )}
             {entry.note ? (

@@ -269,7 +269,7 @@ D59 inventory.graph.status keeps its value (2026-11-16, audit M11). The "(D25)" 
 value is not rendered anywhere, and the ruling that every existing inventory.json value
 stays byte-identical outranks the clean-up; no change.
 
-D60 Spelling (2026-11-16, audit M13). The report uses British spelling (licence, modelled,
+D60 Spelling (2026-11-16, audit M13; superseded by D70, which moves the report to US spelling). The report uses British spelling (licence, modelled,
 analysed, catalogue, data centre corridor). Proper names, quoted text and text read from
 hash-pinned inputs keep their own spelling: DEQ's "Data Center Air Monitoring Project",
 the GWAS Catalog's name, and the T11 caption sentence taken from
@@ -365,6 +365,63 @@ and section 7.3 no longer lists the question.
 D69 D66 is accepted until release (2026-11-21, DEQ review). The report stays dated
 2026-11-20 through the remaining drafts. If release falls later, or a later item is cited,
 D66's rule applies again at release.
+
+D70 Author's house style and revised text (2026-11-29). Supersedes D60's spelling rule.
+- Text. The summary, section 1, section 2 and section 3.1 carry the author's own
+  wording, with every number bound to its key. The rest of the body is rewritten in the
+  author's voice with every claim, key and citation unchanged; the author's draft-1
+  roadmap rulings stay word for word. The author's draft cited agency staff email as
+  source [F]; under D67 it is not cited, and that sentence reads "agency staff".
+- Fonts. Every part of the report is Times New Roman: prose, headings, tables, hashes,
+  the command listing, the PDF header and footer, and the figures (Liberation Serif
+  or DejaVu Serif on a Linux runner, which the byte comparison already excludes).
+- Boxes. Callouts, the DEQ limitation and the recommended citation carry no border and
+  no fill; a callout reads as an addition through the space above it and its bold
+  run-in title. The quotation has no rule beside it and aligns with the body text.
+- Cover. "Recommended Citation:"; the affiliation on its own line below the author.
+- Case. Section, subsection, callout, glossary, figure, axis, legend and table titles
+  and table headers are in title case, minor words (and, but, by, for, of, ...) lower
+  case inside a title. Table headers are title-cased at render; the CSV keeps its
+  column names, which the render config and the archive key on. Top-level section
+  numbers print with a period ("1. Scope").
+- Dates. Prose writes dates out ("July 16, 2026"); table cells and figure labels use
+  MM/DD/YYYY. Stored keys, CSV cells and references.json keep ISO.
+  site/src/lib/report-text.ts and pipeline/report_lib/text.py apply the rule; N gains
+  fmt="date", "time" and "word".
+- Formulas. NO₂, CO₂ and µg/m³ with subscripts and superscripts in everything printed;
+  keys and CSV keep ASCII.
+- Spelling. US spelling throughout (license, modeled, analyzed, catalog, center,
+  personalized, labeled, meter, judgment). The T01 column is "License". Proper names
+  and quoted text keep their own spelling.
+- Lists of three or more take the serial comma, except quoted vocabulary such as the
+  GWAS Catalog's category names.
+- The pairing sentence and the credit line in CONTEXT.md section 3 take the author's
+  wording; the attribution reads "October 9, 2026". The quotation is unchanged. The
+  revised pairing sentence no longer contains "exceedance", so that exemption is marked
+  superseded. The summary's constraint statement ("Nothing establishes a certain
+  exposure resulting in any health outcome") carries an inline constraint-ok marker:
+  it denies causation and trips the lexicon only because the lint has no negation
+  detection (ruling R1).
+- Agency staff answers of 2026-11-20 rechecked: the axis-limit and CO answers are
+  stated in sections 7.3 and 8 and attributed to agency staff; the report uses no Kunak
+  daily average, so the answer on how those are computed changes nothing; the answer
+  that the retired sites are computed like the others leaves their reproduction
+  difference unexplained, as section 5.4 states.
+
+
+D71 DEQ's day definition is attributed, not stated (2026-11-29).
+- The report no longer says which day DEQ's tables use. Agency staff stated that Table 4
+  summarizes Kunak's daily averages and that each covers the previous day (D67:
+  attributed to agency staff, not cited). Section 3.2 gives that statement and which
+  GENARCH definition reproduces Table 4 at how many sites.
+- The test (AUDIT.md, day-definition test): local clock days reproduce 5 of 9 rows,
+  local standard days 3 (the three retired sites), and either one labeled with the
+  following date 2. Clock days remain the definition that reproduces the most, so
+  sections 5.4 and 7.3 keep their wording, and the retired-site gap stays unexplained.
+  The generator fails if a shifted definition overtakes clock days or any definition
+  reproduces all nine rows.
+- GENARCH's own statistics are unchanged under both day definitions, with and without
+  the smoke window: every existing key value is byte-identical.
 
 ---
 

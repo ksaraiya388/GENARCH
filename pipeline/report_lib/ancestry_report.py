@@ -70,7 +70,7 @@ FIGURE_LIMITATION = (
     "asthma evidence base is predominantly European, every locus count here rests "
     "mostly on European-ancestry discovery samples, and findings from that base "
     "transfer unevenly to other groups. A study sample naming several broad ancestral "
-    "categories is split equally across them, because the catalogue publishes no "
+    "categories is split equally across them, because the catalog publishes no "
     "per-category count within a row. The discovery total is a sum of study sample "
     "sizes and not a headcount: asthma studies draw repeatedly on the same cohorts, so "
     "a participant in several studies is counted once per study."
@@ -467,9 +467,9 @@ def build_tables(anc: dict) -> list[tables.Table]:
     single = {r["category"]: r["share"] for r in discovery["shares_single_category_only"]}
     t10 = tables.Table(
         "T10_gwas_ancestry_composition",
-        "Asthma GWAS discovery samples by broad ancestral category",
+        "Asthma GWAS Discovery Samples by Broad Ancestral Category",
         "Initial-stage discovery individuals across the asthma studies in the GWAS "
-        f"Catalog {release} release, by the catalogue's own broad ancestral category. "
+        f"Catalog {release} release, by the catalog's own broad ancestral category. "
         + discovery["denominator_note"]
         + " "
         + discovery["split_rule"]
@@ -508,8 +508,8 @@ def build_tables(anc: dict) -> list[tables.Table]:
     categories = loci["categories_present"]
     t11 = tables.Table(
         "T11_loci_by_ancestry",
-        "Genome-wide-significant associations at the in-scope asthma loci, by ancestry "
-        "of the discovery sample",
+        "Genome-Wide-Significant Associations at the In-Scope Asthma Loci, by Ancestry "
+        "of the Discovery Sample",
         # Threshold and locus count are the values of ancestry.loci.threshold and
         # ancestry.loci.count, read from the same record (D50).
         f"Associations with P-VALUE below {loci['threshold']:g} at the {len(loci['loci'])} "
@@ -578,7 +578,7 @@ def build_tables(anc: dict) -> list[tables.Table]:
     )
     t12 = tables.Table(
         "T12_loudoun_acs_context",
-        "Loudoun County population composition",
+        "Loudoun County Population Composition",
         f"{acs['dataset']}, {acs['geography']}. "
         + ACS_CATEGORY_SENTENCE
         + " The race categories are mutually exclusive and sum to the table total, which "
