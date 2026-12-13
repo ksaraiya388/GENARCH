@@ -1632,3 +1632,8 @@ Result: labeling each day with the following date reproduces fewer Table 4 rows 
 2026-11-29 R6: DEQ_REPORT_LIMITATION's text is identical at every occurrence: deq-limitation.json `limitation`, CONTEXT.md section 3, the four sensor-figure manifests, the built report page (7), print page (6) and /community/data-center-alley (1), compared on rendered text after the site build, and the PDF (test_report_pdf).
 2026-11-29 R7: captions unchanged.
 2026-11-29 gates: generator rerun; validate, ruff, pytest, tsc, ESLint, constraint lint (52 baselined, 0 new), mojibake and the PDF post-check pass; REVIEW_NOTES regenerated (458 sentences, 0 review markers); draft-10 built, 51 pages, 13 tables inside their containers.
+
+## DEQ weekly ingest 2026-12-11 (2026-12-12)
+
+2026-12-12: No DEQ weekly edition was published for 2026-11-27 or 2026-12-04 and the project page gave no notice; the 2026-12-11 edition was diffed against 2026-11-20. The project page moved to /air-energy/data-center-air-monitoring-project.
+2026-12-12: Gap integrity and revisions of previously published Kunak values, from a comparison of consecutive exports. The 2026-12-12 export carries all 528 hourly rows from 2026-11-20 00:00 to 2026-12-11 23:00 local at each of the seven live sites (belfort-park, camp-snyder, discovery-es, evergreen-cc, meadows-farms, pw-police-west, vdot-mkc), with no hour missing. Against the 2026-11-20 export, it changes no value at those sites in any hour through 2026-11-19 (NO2, CO, VOCs, PM2.5) and drops no hour; each site's 2026-11-20 export recurs byte for byte as the tail of its 2026-12-12 export. Post-freeze; the 2026 report is unaffected.
