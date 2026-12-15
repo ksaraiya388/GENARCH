@@ -230,3 +230,28 @@ def test_the_checksum_sidecars_match_the_file() -> None:
         pytest.skip("no sidecar yet; run pipeline.report_pdf_post")
     recorded = sha_file.read_text(encoding="utf-8").split()[0]
     assert recorded == hashlib.sha256(PDF.read_bytes()).hexdigest()
+
+
+def test_index_json_records_the_served_pdf() -> None:
+    """index.json's pdf_bytes and pdf_sha256 describe the PDF a reader downloads.
+
+    The page prints both beside the download link. They are recorded by the
+    post-processor, the last process to write the file (DECISIONS.md D73); a value
+    taken earlier would describe bytes that are never served. So when pdf_path is set,
+    both must match the file under site/public and its .pdf.sha256 sidecar.
+    """
+    import hashlib
+
+    index = json.loads(
+        (REPO_ROOT / "data" / "reports" / YEAR / "index.json").read_text(encoding="utf-8")
+    )
+    if not index.get("pdf_path"):
+        pytest.skip("no final PDF recorded in index.json")
+    served = REPO_ROOT / "site" / "public" / index["pdf_path"].lstrip("/")
+    assert served.is_file(), f"pdf_path {index['pdf_path']} is not under site/public"
+    data = served.read_bytes()
+    assert index["pdf_bytes"] == len(data)
+    assert index["pdf_sha256"] == hashlib.sha256(data).hexdigest()
+    sidecar = served.with_suffix(served.suffix + ".sha256")
+    assert sidecar.is_file(), f"{sidecar.name} is missing"
+    assert sidecar.read_text(encoding="utf-8").split()[0] == index["pdf_sha256"]

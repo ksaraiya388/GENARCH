@@ -22,8 +22,8 @@ authors:
   - family-names: Saraiya
     given-names: Kiaan
     orcid: "https://orcid.org/0009-0005-1913-0870"
-version: 1.0.0
-date-released: "2026-08-15"
+version: 1.1.0
+date-released: "2026-12-14"
 repository-code: "https://github.com/ksaraiya388/GENARCH"
 url: "https://genarch.org"
 license:
@@ -39,7 +39,14 @@ keywords:
   - Loudoun County
   - Virginia
 
-# doi: 10.5281/zenodo.XXXXXXX
-# The DOI above is a placeholder and is intentionally left commented out. It
-# will be uncommented and filled in with the concept DOI after the v1.0.0
-# Zenodo deposit. Do not cite a DOI for this work until this line is active.
+doi: 10.5281/zenodo.25216461
+preferred-citation:
+  type: report
+  title: "GENARCH Annual Report 2026: Atlas Scope, Methods, and an Independent Reprocessing of Virginia DEQ Data Center Air Monitoring Project Sensor Data"
+  authors:
+    - family-names: Saraiya
+      given-names: Kiaan
+      orcid: "https://orcid.org/0009-0005-1913-0870"
+  year: 2026
+  doi: 10.5281/zenodo.25216454
+  url: "https://genarch.org/reports/2026/"

@@ -54,7 +54,8 @@ export function Roadmap() {
           unit moved to a new Loudoun County site <Cite id="deq2026nov06" />; DEQ&apos;s
           regulatory monitor there continues. Therefore, the weekly collocated comparison
           has ended unless DEQ places a sensor beside a regulatory monitor again. Any later
-          collocation analysis depends on that and on the pending records request.
+          collocation analysis depends on that and on the regulatory records released
+          under request 26-6715.
         </Item>
 
         <Item>

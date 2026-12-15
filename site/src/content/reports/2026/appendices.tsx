@@ -215,9 +215,7 @@ export function AppendixD() {
         </Item>
       </List>
       <P>
-        No earlier version was published. Both identifiers on the cover are pending, and
-        the report will not be indexed or linked from the atlas until the report
-        identifier is issued.
+        No earlier version was published. This is version 1.0, the first published version.
       </P>
     </Section>
   );

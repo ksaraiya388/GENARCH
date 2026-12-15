@@ -46,8 +46,9 @@ export function DataAndProvenance() {
         regulatory monitor. Since the hourly data in that release stopped on August 10th,
         the comparisons of collocation fits and daily reconciliation also ended there,
         with August 9th being the last complete day of data. A follow-up request (26-6715)
-        was filed on <EditionDate id="foia266715" /> and is also open{" "}
-        <Cite id="foia266715" />.
+        was filed on <EditionDate id="foia266715" /> and closed on November 23, 2026 with
+        the records released in full <Cite id="foia266715" />; those records post-date
+        the data freeze and are not used in this version.
       </P>
 
       <P>

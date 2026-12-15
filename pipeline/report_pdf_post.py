@@ -18,6 +18,14 @@ extracted from the finished file. A constraint breach fails the run. A causal ve
 listed rather than failed on, because the verbs have legitimate uses -- describing what
 a cited paper reported, or denying the claim -- and only a reader can tell which this
 is.
+
+With --final it also records the published file in data/reports/<year>/index.json:
+pdf_path, pdf_bytes and pdf_sha256, written after the checksum sidecars and the tables
+archive. This step, not the Playwright build, records them because it is the last
+process to write the PDF; the metadata pass above changes its bytes, so a checksum
+taken before it describes a file that is never served (DECISIONS.md D34, D73). Only
+those three fields change and the file keeps its end-of-file state. A draft run never
+touches index.json.
 """
 
 from __future__ import annotations
@@ -312,6 +320,40 @@ def build_tables_zip(pdf: Path, year: str, version: str) -> Path:
     return target
 
 
+PUBLISHED = REPO_ROOT / "site" / "public" / "reports"
+INDEX_FIELDS = ("pdf_path", "pdf_bytes", "pdf_sha256")
+
+
+def record_in_index(pdf: Path, year: str, sha: str) -> Path:
+    """Write the published file's path, size and SHA-256 into index.json.
+
+    Only the three pdf_* fields change. The file is re-serialized the way
+    pipeline/report.py writes it, and the run stops rather than reformat it if that
+    does not reproduce the existing bytes, so nothing outside those fields can move.
+    The end-of-file newline, or its absence, is kept as found.
+    """
+    if pdf.resolve().parent != (PUBLISHED / year).resolve():
+        raise AuditError(
+            f"a final PDF is served from site/public/reports/{year}/, not {pdf.parent}; "
+            "index.json would point at a file the deployment does not carry"
+        )
+    index_path = REPORTS_DATA / year / "index.json"
+    raw = index_path.read_text(encoding="utf-8")
+    index = json.loads(raw)
+    trailing = raw.endswith("\n")
+    if json.dumps(index, indent=2, ensure_ascii=False) + ("\n" if trailing else "") != raw:
+        raise AuditError(
+            f"{index_path.relative_to(REPO_ROOT)} is not in the form pipeline/report.py "
+            "writes; refusing to rewrite it and change more than the pdf_* fields"
+        )
+    index["pdf_path"] = f"/reports/{year}/{pdf.name}"
+    index["pdf_bytes"] = pdf.stat().st_size
+    index["pdf_sha256"] = sha
+    out = json.dumps(index, indent=2, ensure_ascii=False) + ("\n" if trailing else "")
+    index_path.write_text(out, encoding="utf-8", newline="\n")
+    return index_path
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pdf", type=Path)
@@ -351,6 +393,14 @@ def main(argv: list[str] | None = None) -> int:
 
     archive = build_tables_zip(pdf, year, fm["version"])
     print(f"tables archive {archive.name} ({archive.stat().st_size:,} bytes)")
+
+    if args.final:
+        try:
+            index_path = record_in_index(pdf, year, sha)
+        except AuditError as err:
+            print(f"FAIL: {err}", file=sys.stderr)
+            return 1
+        print(f"recorded {', '.join(INDEX_FIELDS)} in {index_path.relative_to(REPO_ROOT)}")
 
     if held:
         print()

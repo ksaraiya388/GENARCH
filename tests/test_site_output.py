@@ -174,11 +174,11 @@ def test_the_served_downloads_are_keyed_by_site_code(built_site):
 def test_the_report_pages_are_served_and_carry_their_safeguards(built_site):
     """The report's three routes, and the two things they must not get wrong.
 
-    The report is the one page on the site that is deliberately unreachable: until its
-    DOI is issued it is noindex, nofollow and linked from nowhere, so that a citation
-    made from it resolves. And a bibliographic tag whose value is still pending must be
-    omitted rather than emitted, because a reference manager that ingests the literal
-    placeholder as a DOI stores a reference that will never resolve.
+    The report was deliberately unreachable until its DOI was issued: noindex, nofollow
+    and linked from nowhere, so that a citation made from it resolves. With the DOI
+    issued it is indexed and linked, and its bibliographic tags carry real values. A
+    tag whose value is pending is still omitted rather than emitted, because a reference
+    manager that ingests a placeholder as a DOI stores a reference that never resolves.
     """
     index = built_site / "reports" / "index.html"
     report = built_site / "reports" / "2026" / "index.html"
@@ -187,21 +187,21 @@ def test_the_report_pages_are_served_and_carry_their_safeguards(built_site):
         assert path.is_file(), f"{path.relative_to(built_site)} was not exported"
 
     report_html = report.read_text(encoding="utf-8", errors="replace")
-    assert 'name="robots" content="noindex, nofollow"' in report_html
+    assert "noindex" not in report_html
 
-    # No tag may carry the placeholder, and the two that have no value yet must be gone.
+    # No tag may carry the placeholder, and the two that now have values must be there.
     assert "citation_title" in report_html
-    assert "citation_doi" not in report_html
-    assert "citation_pdf_url" not in report_html
+    assert 'name="citation_doi" content="10.5281/zenodo.25216454"' in report_html
+    assert "citation_pdf_url" in report_html
     assert "PENDING" not in report_html
 
     printed_html = printed.read_text(encoding="utf-8", errors="replace")
     assert 'name="robots"' in printed_html and "noindex" in printed_html
 
-    # The index lists the report but does not link to it while the DOI is pending.
+    # The index lists the report and links to it now that the DOI is issued.
     index_html = index.read_text(encoding="utf-8", errors="replace")
-    assert "DOI pending" in index_html
-    assert 'href="/reports/2026/"' not in index_html
+    assert "DOI pending" not in index_html
+    assert 'href="/reports/2026/"' in index_html
 
 
 def test_the_report_figures_and_tables_are_served(built_site):

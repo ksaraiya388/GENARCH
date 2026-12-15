@@ -249,8 +249,8 @@
       "title": "Virginia Freedom of Information Act request 26-6715: follow-up request to 26-4646",
       "edition_date": "2026-11-17",
       "url": "https://vadeq.nextrequest.com/requests/26-6715",
-      "retrieved": "2026-11-20",
-      "note": "Status Open when retrieved."
+      "retrieved": "2026-12-14",
+      "note": "Status Closed when retrieved; records released in full on November 23, 2026."
     },
     {
       "id": "cfr5020",
@@ -322,7 +322,7 @@
       "edition_date": "2026-11-02",
       "url": "https://genarch.org/",
       "retrieved": "2026-11-02",
-      "note": "The atlas this report describes, at the atlas freeze date. Title as the live site gives it. Software DOI pending."
+      "note": "The atlas this report describes, at the atlas freeze date. Title as the live site gives it. Software release: GENARCH v1.1.0, https://doi.org/10.5281/zenodo.25216461."
     }
   ]
 }

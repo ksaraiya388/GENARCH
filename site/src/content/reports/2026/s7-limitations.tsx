@@ -60,7 +60,9 @@ export function Limitations() {
           and the daily reconciliation at a date the sensor record runs well past, and no
           later cutoff can be computed for either one, because both sides of each hourly
           pair are needed. A follow-up request (26-6715, filed{" "}
-          <EditionDate id="foia266715" />) is open <Cite id="foia266715" />. For one
+          <EditionDate id="foia266715" />) closed on November 23, 2026 with the records
+          released in full <Cite id="foia266715" />; those records post-date the data
+          freeze and are not used in this version. For one
           regression, the comparison values are unpublished values supplied by agency
           staff for the same window. DEQ&apos;s <EditionDate id="deq2026aug21" /> edition{" "}
           <Cite id="deq2026aug21" /> prints a different fit for that regression over a

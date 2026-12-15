@@ -16,9 +16,12 @@
  *   --draft  Allows a pending identifier, stamps DRAFT in the footer, writes to
  *            docs/report-2026/drafts/ and leaves data/reports/<year>/index.json alone.
  *            A draft is for review and is never served.
- *   --final  Refuses to build while any identifier is pending, writes into
- *            site/public/reports/<year>/ and records the path, size and SHA-256 in
- *            index.json so the page can offer the download with a checksum.
+ *   --final  Refuses to build while any identifier is pending and writes into
+ *            site/public/reports/<year>/. It does not touch index.json: the
+ *            post-processor rewrites the PDF's metadata afterwards, so a checksum
+ *            taken here describes a file that no longer exists. pipeline.report_pdf_post
+ *            --final, the last process to write the PDF, records pdf_path, pdf_bytes
+ *            and pdf_sha256 (DECISIONS.md D34, D73).
  *
  * Note on the server: `next start` cannot serve this site, because the site is an
  * `output: "export"` static build. The pages are plain files under site/out, so this
@@ -35,7 +38,6 @@ import {
   readdirSync,
   readFileSync,
   statSync,
-  writeFileSync,
 } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -504,23 +506,12 @@ async function main() {
 
   const bytes = statSync(target).size;
   const sha256 = createHash("sha256").update(readFileSync(target)).digest("hex");
-  console.log(`[pdf] wrote ${path.relative(ROOT, target)} (${bytes} bytes)`);
-  console.log(`[pdf] sha256 ${sha256}`);
-
-  if (args.mode === "final") {
-    // Only a final build records the path. A draft is not served, and a `pdf_path`
-    // pointing at a file the deployment does not carry would offer the reader a
-    // download that 404s.
-    const indexPath = path.join(ROOT, "data", "reports", args.year, "index.json");
-    const index = JSON.parse(readFileSync(indexPath, "utf-8"));
-    index.pdf_path = `/reports/${args.year}/${path.basename(target)}`;
-    index.pdf_bytes = bytes;
-    index.pdf_sha256 = sha256;
-    writeFileSync(indexPath, JSON.stringify(index, null, 2) + "\n", {
-      encoding: "utf-8",
-    });
-    console.log(`[pdf] recorded pdf_path in ${path.relative(ROOT, indexPath)}`);
-  }
+  // Pre-post-processing values, for the log only. The post-processor rewrites the
+  // metadata and changes both, and it is what records them in index.json (D73).
+  console.log(
+    `[pdf] wrote ${path.relative(ROOT, target)} (${bytes} bytes, pre-post-processing)`
+  );
+  console.log(`[pdf] sha256 ${sha256} (pre-post-processing)`);
 
   console.log(
     "[pdf] next: python -m pipeline.report_pdf_post " +

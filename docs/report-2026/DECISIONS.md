@@ -423,6 +423,68 @@ D71 DEQ's day definition is attributed, not stated (2026-11-29).
 - GENARCH's own statistics are unchanged under both day definitions, with and without
   the smoke window: every existing key value is byte-identical.
 
+D72 Release v1.0 (2026-12-14).
+- Identifiers. Report DOI 10.5281/zenodo.25216454 and software DOI
+  10.5281/zenodo.25216461, both reserved on Zenodo, replace PENDING in frontmatter.json.
+  The report page is now indexed and linked from /reports/, and carries citation_doi and
+  citation_pdf_url; the print route stays noindex. Software version 1.1.0.
+- Date. Under D69, D66's rule applies again at release: frontmatter.json moves from
+  2026-11-20 to 2026-12-14, and the cover, changelog and APA citation follow. The latest
+  dated cited item is foia266715, retrieved 2026-12-14, which is not after the report
+  date.
+- Changelog. The appendix reads "No earlier version was published. This is version 1.0,
+  the first published version."
+- Placeholder (R1). The genarchatlas note's "Software DOI pending." reads "Software
+  release: GENARCH v1.1.0, https://doi.org/10.5281/zenodo.25216461." No other field of the
+  entry changes. The comments and isPending branches in frontmatter.ts and cover.tsx, and
+  the frontmatter.json note, are kept: they describe conditional behavior that is still
+  accurate, none is printed, and a later version can start from PENDING (R2).
+- Records request 26-6715 (R4). The request closed on November 23, 2026 with the records
+  released in full. foia266715 is retrieved 2026-12-14 with the note "Status Closed when
+  retrieved; records released in full on November 23, 2026." Sections 2 and 7.2 state
+  that the request closed on that date with the records released in full, and that those
+  records post-date the data freeze and are not used in this version; section 8 reads
+  "the regulatory records released under request 26-6715". EditionDate, every Cite id
+  and every number key are unchanged. The closed status is corroborated by NextRequest's
+  /client/requests/26-6715 endpoint; the date and the "in full" release are the author's
+  reading of the rendered Timeline.
+- CITATION.cff. doi 10.5281/zenodo.25216461 is active, version 1.1.0, date-released
+  2026-12-14, and a preferred-citation of type report names the report: title from
+  frontmatter.json, Kiaan Saraiya with ORCID 0009-0005-1913-0870, year 2026, doi
+  10.5281/zenodo.25216454, url https://genarch.org/reports/2026/. cffconvert validates it
+  against schema 1.2.0. The abstract's "Version 1.0.0 includes" describes that version
+  and stays (F4).
+- Test. test_the_report_pages_are_served_and_carry_their_safeguards asserts the post-DOI
+  state: no noindex on the report page, citation_doi with 10.5281/zenodo.25216454,
+  citation_pdf_url present, no PENDING, noindex kept on the print route, and the index
+  linking href="/reports/2026/" with no "DOI pending".
+
+D73 The post-processor records the PDF checksum; the final artifacts are committed
+(2026-12-14). Amends D34's account of which step writes the three pdf_* fields; D34's text
+stands as written.
+- Checksum order. The first --final build recorded pdf_bytes 4,233,282 and pdf_sha256
+  9c47b9fdb67eea7183acdb2de77578ac79abf9c491c0cb80d5d7aec733c7b400, taken before
+  pipeline.report_pdf_post rewrote the PDF's metadata; the file it left was 4,274,461
+  bytes with SHA-256 97fde18a2e013fc7e245b0fb2b5f8962c214fe988f86f9ebaad6cf4f64e28e48, so
+  the page would have printed a checksum that matched no download. The last process to
+  write the PDF now records its checksum. site/scripts/build-report-pdf.mjs no longer
+  writes index.json and logs its bytes and SHA-256 as pre-post-processing.
+  pipeline/report_pdf_post.py --final writes pdf_path, pdf_bytes and pdf_sha256 after
+  write_checksums() and build_tables_zip() succeed, changes only those three fields,
+  keeps the file's end-of-file state, and refuses to write if index.json is not in the
+  form pipeline/report.py writes or the PDF is not under site/public/reports/<year>/. A
+  draft run never touches index.json. tests/test_report_pdf.py
+  test_index_json_records_the_served_pdf fails if pdf_bytes or pdf_sha256 differ from the
+  file at pdf_path or from its .pdf.sha256 sidecar.
+- Committed artifacts. D34 requires the final PDF to be committed under
+  site/public/reports/2026/, and site/.gitignore ignored the whole of public/reports/.
+  It now ignores public/reports/*/* except the final PDF, its .pdf.sha256 and .pdf.md5
+  sidecars and the _tables.zip archive; the staged figures and table CSVs stay ignored.
+  All four are committed. The md5 lets a reader check the file against Zenodo's
+  checksums.
+- The release artifacts were rebuilt from clean: index.json restored to abaeaa9 and the
+  four files from the first --final run removed before the rebuild.
+
 ---
 
 ## Remaining AUDIT items

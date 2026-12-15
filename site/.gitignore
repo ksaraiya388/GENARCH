@@ -9,4 +9,9 @@ public/data/deq/
 public/data/cross-ancestry/
 # Report figures and table CSVs, staged out of data/reports/ by copy-data.js. Build
 # output, like the two directories above: the committed copies live under data/.
-public/reports/
+# The final report artifacts are committed per D34; everything else under public/reports is staged build output.
+public/reports/*/*
+!public/reports/*/GENARCH_Annual_Report_*_v*.pdf
+!public/reports/*/GENARCH_Annual_Report_*_v*.pdf.sha256
+!public/reports/*/GENARCH_Annual_Report_*_v*.pdf.md5
+!public/reports/*/GENARCH_Annual_Report_*_v*_tables.zip
