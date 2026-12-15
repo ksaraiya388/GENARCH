@@ -21,6 +21,8 @@ this test has to catch.
 from __future__ import annotations
 
 import csv
+import html
+import json
 import os
 import re
 import shutil
@@ -76,10 +78,23 @@ def built_site() -> Path:
         SITE_DIR / "src" / "lib" / "site-codes.ts",
         SITE_DIR / "src" / "app" / "community" / "data-center-alley" / "page.tsx",
         SITE_DIR / "scripts" / "copy-data.js",
+        # The report. Its body is the largest block of user-visible text on the site and
+        # it renders generated captions and table cells straight out of data/reports, so
+        # a stale export would let the checks below pass on a build that predates it.
+        SITE_DIR / "src" / "lib" / "report-registry.ts",
+        SITE_DIR / "src" / "lib" / "report-content.tsx",
+        SITE_DIR / "src" / "app" / "reports" / "page.tsx",
+        SITE_DIR / "src" / "app" / "reports" / "[year]" / "page.tsx",
+        SITE_DIR / "src" / "app" / "reports" / "[year]" / "print" / "page.tsx",
+        *sorted((SITE_DIR / "src" / "content" / "reports" / "2026").glob("*")),
+        *sorted((SITE_DIR / "src" / "components" / "report").glob("*")),
+        *sorted((REPO_ROOT / "data" / "reports" / "2026").glob("*.json")),
+        *sorted((REPO_ROOT / "data" / "reports" / "2026").glob("*.csv")),
     ]
     index = OUT_DIR / "community" / "data-center-alley" / "index.html"
-    if index.is_file():
-        built = index.stat().st_mtime
+    report = OUT_DIR / "reports" / "2026" / "index.html"
+    if index.is_file() and report.is_file():
+        built = min(index.stat().st_mtime, report.stat().st_mtime)
         if all(p.stat().st_mtime <= built for p in inputs if p.exists()):
             return OUT_DIR
 
@@ -155,6 +170,112 @@ def test_the_served_downloads_are_keyed_by_site_code(built_site):
             header = next(csv.reader(handle))
         assert "site_code" in header, f"{path.name} is not keyed by site code: {header}"
         assert "site_id" not in header, f"{path.name} still carries a site_id column"
+
+def test_the_report_pages_are_served_and_carry_their_safeguards(built_site):
+    """The report's three routes, and the two things they must not get wrong.
+
+    The report was deliberately unreachable until its DOI was issued: noindex, nofollow
+    and linked from nowhere, so that a citation made from it resolves. With the DOI
+    issued it is indexed and linked, and its bibliographic tags carry real values. A
+    tag whose value is pending is still omitted rather than emitted, because a reference
+    manager that ingests a placeholder as a DOI stores a reference that never resolves.
+    """
+    index = built_site / "reports" / "index.html"
+    report = built_site / "reports" / "2026" / "index.html"
+    printed = built_site / "reports" / "2026" / "print" / "index.html"
+    for path in (index, report, printed):
+        assert path.is_file(), f"{path.relative_to(built_site)} was not exported"
+
+    report_html = report.read_text(encoding="utf-8", errors="replace")
+    assert "noindex" not in report_html
+
+    # No tag may carry the placeholder, and the two that now have values must be there.
+    assert "citation_title" in report_html
+    assert 'name="citation_doi" content="10.5281/zenodo.25216454"' in report_html
+    assert "citation_pdf_url" in report_html
+    assert "PENDING" not in report_html
+
+    printed_html = printed.read_text(encoding="utf-8", errors="replace")
+    assert 'name="robots"' in printed_html and "noindex" in printed_html
+
+    # The index lists the report and links to it now that the DOI is issued.
+    index_html = index.read_text(encoding="utf-8", errors="replace")
+    assert "DOI pending" not in index_html
+    assert 'href="/reports/2026/"' in index_html
+
+
+def test_the_report_figures_and_tables_are_served(built_site):
+    """The figures are referenced by URL, so they have to be staged into public/.
+
+    `copy-data.js` copies `data/` into `_data/`, which is never served, so a figure
+    referenced from `_data` would 404 in the browser and print as a blank frame. This
+    checks the staged copies exist and that the page points at them.
+    """
+    report = (built_site / "reports" / "2026" / "index.html").read_text(
+        encoding="utf-8", errors="replace"
+    )
+    figures = json.loads(
+        (REPO_ROOT / "data" / "reports" / "2026" / "figures.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    for figure in figures["figures"]:
+        src = f"/reports/2026/{figure['id']}.svg"
+        assert src in report, f"{figure['id']} is not referenced by the report page"
+        staged = built_site / "reports" / "2026" / f"{figure['id']}.svg"
+        assert staged.is_file(), f"{figure['id']}.svg was not staged into the export"
+
+
+def test_the_corridor_page_smoke_excluded_result_equals_the_report_keys(built_site):
+    """The page's smoke-excluded common-window result is the report's (D58).
+
+    The page computes it from its own data path; the annual report computes
+    p98.common_exsmoke.* from the frozen exports. The values, the count above 35 and
+    the ranks must agree exactly at the report's precision.
+    """
+    page = (built_site / "community" / "data-center-alley" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    match = re.search(r'data-common-window-ex-smoke="([^"]+)"', page)
+    assert match, "the corridor page no longer carries the smoke-excluded record"
+    shown = json.loads(html.unescape(match.group(1)))
+    numbers = json.loads(
+        (REPO_ROOT / "data" / "reports" / "2026" / "numbers.json").read_text(encoding="utf-8")
+    )
+    assert shown["n_above_35"] == numbers["p98.common_exsmoke.n_above_35"]["value"]
+    assert set(shown["p98"]) == {
+        k.rsplit(".", 1)[-1]
+        for k in numbers
+        if k.startswith("p98.common_exsmoke.DC-") and not k.endswith(".deq_cutoff")
+    }
+    for code, value in shown["p98"].items():
+        assert value == numbers[f"p98.common_exsmoke.{code}"]["value"], code
+        assert shown["rank"][code] == numbers[f"p98.common_exsmoke.rank.{code}"]["value"], code
+
+
+def test_the_corridor_page_own_record_smoke_excluded_values_equal_the_report_keys(built_site):
+    """The page's own-record percentiles without the smoke window are the report's.
+
+    Audit round 2, S3: the percentile table gives every value both ways, and the
+    smoke-excluded own-record value is p98.full.<code>.lst_zero_missing_exsmoke.
+    """
+    page = (built_site / "community" / "data-center-alley" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    match = re.search(r'data-own-record-ex-smoke="([^"]+)"', page)
+    assert match, "the corridor page no longer carries the own-record smoke-excluded values"
+    shown = json.loads(html.unescape(match.group(1)))
+    numbers = json.loads(
+        (REPO_ROOT / "data" / "reports" / "2026" / "numbers.json").read_text(encoding="utf-8")
+    )
+    report = {
+        k.split(".")[2]: v["value"]
+        for k, v in numbers.items()
+        if k.startswith("p98.full.DC-") and k.endswith(".lst_zero_missing_exsmoke")
+    }
+    assert set(shown) == set(report)
+    for code, value in shown.items():
+        assert value == report[code], code
 
 
 def test_the_corridor_page_p98_sensitivity_equals_the_pipeline_computation(built_site):

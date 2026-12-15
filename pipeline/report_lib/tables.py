@@ -11,6 +11,8 @@ import csv
 import json
 from pathlib import Path
 
+from pipeline.report_lib.text import prose_text
+
 
 class Table:
     def __init__(
@@ -22,6 +24,7 @@ class Table:
         units: dict[str, str],
         columns: list[str],
         rows: list[list],
+        notes: list[str] | None = None,
     ):
         self.id = table_id
         self.title = title
@@ -30,6 +33,9 @@ class Table:
         self.units = units
         self.columns = columns
         self.rows = rows
+        # Notes printed under the table. Generated with the table, so every number in
+        # one comes from a key rather than being typed into the render layer.
+        self.notes = list(notes or [])
 
     @property
     def filename(self) -> str:
@@ -45,16 +51,21 @@ class Table:
         return path
 
     def manifest_entry(self) -> dict:
-        return {
+        # The printed strings follow the report's display rules (DECISIONS.md D70);
+        # the columns and rows stay as the CSV carries them.
+        entry = {
             "id": self.id,
-            "title": self.title,
-            "caption": self.caption,
-            "source_note": self.source_note,
-            "units": self.units,
+            "title": prose_text(self.title),
+            "caption": prose_text(self.caption),
+            "source_note": prose_text(self.source_note),
+            "units": {column: prose_text(unit) for column, unit in self.units.items()},
             "file": self.filename,
             "columns": self.columns,
             "row_count": len(self.rows),
         }
+        if self.notes:
+            entry["notes"] = [prose_text(note) for note in self.notes]
+        return entry
 
 
 def write_tables(tables: list[Table], out_dir: Path) -> list[Path]:

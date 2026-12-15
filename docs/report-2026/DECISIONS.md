@@ -22,12 +22,468 @@ D20 R3 uses whole days through 2026-08-07. DEQ's 07:00 edition cutoff is recorde
 D21 The report renders through the same content pipeline as the briefs; @next/mdx is not added unless the briefs already use it. The PDF is built by Playwright print (Prompt 3). @react-pdf/renderer is removed as unused. playwright and @playwright/test are installed. The PDF build writes pdf_path in data/reports/2026/index.json.
 D22 check_mojibake.py flags \u00c3, \u00c2, a leading BOM, four box-drawing signatures, and two cp1252 lead-byte signatures: R-a \u251c followed by a non-whitespace, non-box-drawing character; R-b any block element (U+2580–U+259F); R-c any box-drawing character other than \u2500 and \u2502 adjacent to an ASCII letter or digit; R-d \u252c followed by anything other than \u2500 or whitespace; R-e \u00ce or \u00cf followed by a character in U+0080–U+00BF or U+0152–U+2122, the cp1252 high range. R-e was added 2026-10-24: it reads a Greek or Coptic lead byte that the three literal patterns miss, found on data/graph/graph.json line 490 as the pathway label NF-\u00ce\u00baB, which the checker passed. R-f \u00e2 followed by a character in that same range replaced the literal pair \u00e2\u20ac on 2026-10-24, because \u00e2 leads a three-byte sequence whose second byte ranges over 0x80 to 0xBF: the euro sign was one reading of twenty-seven, and the pair missed the double-encodings of \u2264, \u2265 and \u2192, one of which sat unflagged in graph.json while the checker reported a clean run. \u2500 and \u2502 are excluded from R-c because legitimate drawings place them against text (docs/METHODS.md pipeline diagram). VERIFICATION.md and REPORT.md are not rewritten in ASCII; REPORT.md lines that quote corrupted literals carry the mojibake-doc marker.
 D23 AUDIT.md is append-only. Corrections are dated lines beneath the original entry; original entries are never edited.
+D24 The DEQ limitation quote is DEQ's published weekly-report wording (DEQ_REPORT_LIMITATION), cited by report date and page. Email-supplied text is not quoted.
 D25 The published knowledge graph is repaired for encoding in place and kept at 97/165. Its non-reproducibility is disclosed in report §7, excluded from the §3.8 reproducibility claim, and scheduled in §8 (fix graph_builder.build_nodes and curate gene records for the 35 missing ids, then rebaseline the lint).
 D26 Raw source files under pipeline/sources/** are stored by git byte-for-byte (-text in .gitattributes). Their SHA-256 values in manifest.json and FREEZE.json attest to the bytes as DEQ shipped them, mixed line endings included. Every other text file under data/ is LF. Report numbers and tables are verified byte-identical on a clean Linux checkout by the CI reproducibility step, on a pinned runner and pinned Python packages. Figures are excluded from byte comparison.
 D27 Authorship of every output is Kiaan Saraiya <kiaansaraiya@gmail.com> alone. No commit carries a Co-Authored-By trailer, no pull request description carries a "Generated with" line, and no generated file, report, figure or page carries a tool or assistant credit. Superseding D13, which required only that git config name Kiaan: history was rewritten on 2026-10-25 so that all 95 commits match this rule, trees and dates unchanged, with the old to new SHA map in AUDIT.md. The rule is also in CLAUDE.md under Authorship.
 D28 The three configuration inputs FREEZE.json pins -- pipeline/sources/manifest.json, pipeline/sources/deq_sensor_site_history.csv and pipeline/lookups/site_codes.json -- are frozen as byte-identical copies under pipeline/sources/freeze-2026/config/, and each config_inputs entry now carries frozen_path beside the historical path. pipeline.report resolves and hash-verifies them at frozen_path (Freeze.config_path, site_codes.SITE_CODES_PATH), so the weekly DEQ ingests keep editing the live manifest, site history and site-code lookup without invalidating the freeze or moving a number in the 2026 report. Before this, the freeze hashed the live files and the first ingest after it was taken would have failed every report run. The copies inherit -text from .gitattributes, so their hashes stay true on a Linux checkout (D26). Report outputs under data/reports/2026/ are byte-identical across the change.
 D29 C5 lint patterns cover titles, questions, headings and labels; explanatory and entity prose stays under editorial review and the existing patterns. The clinical terms (therapy, therapeutic, treatment, diagnosis, diagnostic, medication, cure and their listed inflections) and the individual-subject terms (susceptible individuals, susceptible people, susceptible patients, people with, patients) are a third tier in scripts/check-constraints.mjs, TIER_C5, applied only where isC5Surface holds: the JSON keys title, question, name, label, caption and heading; a heading or label position in .tsx and .mdx; and a badge, recognised as a jsx-text run with no sentence punctuation and at most six words. Body prose, entity descriptions, supporting_evidence and the graph.json and search-index.json labels that mirror entity prose verbatim (R10) are out of scope, so "inhaled corticosteroid therapy" on a disease page stays as the accurate clinical fact about a disease while "Therapeutic Targets" in a brief title does not. Tier A and Tier B keep their existing scope. Measured on the eleven D8 rewrites: 49 hits before the narrowing, 44 of them in read-only entity prose, 1 after it (the Therapeutic target badge, removed), and the baseline stays at 52 entries.
 D29, 2026-11-02: pathway_role, role_in_pathway and replication_status join the C5 surface keys. The two role fields render through site/src/app/atlas/pathways/[slug]/page.tsx as a short label beside a disease or gene link, not as a sentence, so they belong with title, question, name, label, caption and heading rather than with the entity prose D29 leaves out; replication_status is a locus field that site/src/lib/types.ts declares and no component reads yet, listed in JSON_DISPLAY_KEYS as well as the C5 set so the lint covers it before a reader appears. Four hits, all a clinical term appended to a label: data/pathways/jak-stat-signaling.json pathway_role "IL-23/Th17 axis; therapeutic target" -> "IL-23/Th17 axis"; data/pathways/pi3k-akt-mtor.json role_in_pathway "... mutations common in lung cancer; therapeutic target" -> "... mutations common in lung cancer"; data/pathways/tnf-signaling.json pathway_role "Core therapeutic target; anti-TNF" -> "Core signaling node", where Core modifies the banned phrase so no removal of the term and its separator alone is grammatical; and data/diseases/coronary-artery-disease.json replication_status "Replicated; therapeutic target" -> "Replicated". A fifth label, data/pathways/tnf-signaling.json pathway_role "Anti-TNF in Crohn and UC" -> "Implicated in Crohn disease and UC", is a rewrite outside the lexicon: anti-TNF names a drug class, which C5 bans on a label, and no C5 term matched it, so the lint did not and does not flag it (see AUDIT.md, same date; a drug-class lexicon entry is deferred to the schema pass). The three entity summaries carrying "therapeutic target" (data/diseases/psoriasis.json, data/genes/lep.json, data/genes/tslp.json) stay under D29, and the published paper title "PCSK9 and LDL cholesterol: therapeutic targeting" in data/pathways/ldl-cholesterol-metabolism.json references stays under R7. data/graph/graph.json carries none of the three keys, so no derived artifact mirrors any of these strings.
+
+D30 Third-party bulk downloads over 10 MB are committed as a deterministic extract; the full
+download is pinned by SHA-256 and dated release URL, not stored. D26 still governs every
+committed raw file. The first case is the GWAS Catalog 2026-11-02 release: the
+ontology-annotated associations zip (69 MB) and the ancestries TSV (51 MB) together are larger
+than all of pipeline/sources/ was before them, and the zip cannot be packed by git, so
+committing both would double every CI clone permanently. What is committed instead is one
+asthma extract per file, cut by scripts/fetch_gwas_catalog.py on ontology IDs alone
+(pipeline/lookups/asthma_trait_terms.json) with no free-text trait matching, plus both
+extract hashes, both full-download hashes, the release date and the dated origin URL in
+manifest.json and FREEZE.json. Re-running the extraction script on a re-downloaded full file
+must reproduce the extract byte-for-byte, which a test asserts twice over. The full files are
+gitignored by name under pipeline/sources/gwas-catalog/. D26's rule is unchanged for
+everything it already covers: the DEQ raw inputs stay committed byte-for-byte, because each is
+small enough to store and no extract of them would be smaller than the file.
+
+D31 Report references are two sets in one file, `site/src/content/reports/2026/references.json`,
+because the two carry different guarantees. `references` is journal literature and every
+entry has a DOI; a `verification` block records how that DOI was checked rather than
+asserting that it was, with method `crossref` and a date for entries taken from
+`pipeline/sources/cross_ancestry/literature.json` and method `atlas-record` with the
+record path for entries taken from a published brief. A work without a DOI is not added
+to that set: it is cited from the other one or not cited. `sources` is agency documents,
+regulations and dataset releases, which have no DOIs, and every entry carries all five of
+publisher, title, edition or version date, stable URL and retrieved date. DEQ weekly
+reports are cited by edition date and page, 40 CFR by its eCFR address with the date the
+text was current as of, ACS by release, product and table IDs, and FOIA 26-4646 by request
+number and release date. `tests/test_report_source.py` fails on a literature entry without
+a usable DOI or a verification block, and on a source entry missing any of the five
+fields. The single-set reading of the Prompt 3 instruction, "DOI for every entry", is not
+satisfiable: 40 CFR Part 50, DEQ's own weekly editions, the ACS release and the released
+FOIA record have no DOIs and are load-bearing citations.
+
+D32 `numbers.json` gained twelve keys and lost none; every pre-existing entry is unchanged
+value for value, and `tables.json` and T01-T12 are unchanged by the addition. The keys are
+`naaqs.annual_standard`, `naaqs.daily_standard`, `naaqs.percentile` and
+`naaqs.averaging_years`, which carry the regulatory form of the two PM2.5 standards with
+40 CFR 50.18 and Part 50 Appendix N named in each key's own method and no frozen input
+behind them, because they are the regulation rather than a measurement;
+`colloc.tolerance_coefficient` and `colloc.tolerance_r2`, which mirror `DEQ_TOLERANCE` in
+`site/src/lib/deq-data.ts` so the report quotes the tolerance the build actually asserts,
+with a test comparing the two; `p98.common_clock.rise_min` and `.rise_max`, because the
+clock-binning rise recomputed at the freeze is 2.069 to 2.514 µg/m³ and not the 1.3 to 2.6
+CONTEXT.md recorded from the August analysis, and CONTEXT section 4 says the report uses
+values recomputed at the freeze; `colloc.apex-05_NO2.backfill_gx_intercept`, `_gx_slope`,
+`_gx_r2` and `_n_pairs`, the D16 figures, recomputed over the freeze inputs rather than
+transcribed, and reproducing D16's recorded values; `p98.reproduction_tolerance`, the
+margin AUDIT Task 5b treats a Table 4 percentile as reproducing within, which is half of
+DEQ's last printed digit and not the collocation tolerance it numerically equals; and
+`ancestry.discovery.multi_trait_rows`, `ancestry.discovery.association_rows_kept`,
+`ancestry.trait_terms_matching_no_association` and `ancestry.loci.count`. The multi-trait
+count is recomputed from the frozen association extract, not copied from
+`extract_manifest.json`, and a test asserts it equals 1,040 and agrees with the manifest.
+Report prose types no number: `<N>` resolves a key or the build fails.
+
+D33 The report body is TSX under `site/src/content/reports/2026/`, not MDX. D21 is
+unchanged and `@next/mdx` is not configured; the three MDX packages and
+`@react-pdf/renderer` are removed as unused, which closes AUDIT item 21 on its
+author-in-TSX branch. Two reasons beyond D21. The briefs render from structured records
+through TSX components, so TSX is the existing content path rather than a second one. And
+`scripts/check-constraints.mjs` scans `site/src` and the repository-root `content/`, but
+not `site/content/`, so the body the Prompt 3 instruction named would have sat outside the
+C1, C5, C7 and C8 gate; under `site/src/content/` it is linted on every push. Review
+markers are `{/* KIAAN: reason */}`, which is the only comment syntax JSX has, and the
+decimal rule is checked against JSX text nodes with tags, props, comments, `<N>` and
+`<Cite>` removed first.
+
+D34 The draft PDF is not committed and `docs/report-2026/drafts/` is gitignored; `--final`
+is what writes `pdf_path`, `pdf_bytes` and `pdf_sha256` into
+`data/reports/2026/index.json`. A draft is not served, and a `pdf_path` pointing at a file
+the deployment does not carry would offer a reader a download that 404s, which is the
+defect AUDIT item 21 recorded in the first place. The final PDF is committed under
+`site/public/reports/2026/` when it is produced, because Vercel runs only `npm run build`
+and cannot render a PDF. `generate_report()` now preserves the three `pdf_*` fields instead
+of rewriting `index.json` wholesale, so the documented no-freeze invocation
+`python -m pipeline report --year 2026` cannot silently unpublish a PDF that is deployed.
+
+D35 Kunak local hour-ending labels are converted through America/New_York (zoneinfo). The repeated fall-back hour is excluded at every site as dst_fallback_unordered: the export carries no offset label, and a cross-site continuity check (5 of 7 favour file order, 1 reversed, 1 tied) cannot order it. Restore only if Kunak or DEQ confirms the order or supplies a UTC export.
+
+D36 Main-body length is not capped; each figure keeps its data table beside it.
+
+D37 Print colours (2026-11-14, author review of draft-1). The PDF keeps its white page,
+and every `.report-*` class that `report.css` colours is restated for paper in
+`site/src/app/reports/[year]/print/print.css`: body text, list items, table cells and
+glossary definitions #111111; headings, section numbers, figure and table titles and the
+cover title #0f172a; captions, source lines, verification notes and cover meta labels
+#475569; accents (links, citation labels, callout rules) #0f766e; table header row navy
+#0b1f2f with #ffffff text; body cells white with 0.5pt #999999 borders; callouts and the
+DEQ limitation box #f1f5f9 with #111111 text. The rules are scoped to `.report-print-page`
+and sit outside `@media print`, so the print route on screen shows the PDF's colours.
+"Not peer reviewed" and "Pending" on the cover print in #111111 bold rather than the
+screen red, which is outside these inks. `site/scripts/build-report-pdf.mjs` fails the
+build before `page.pdf()` on any visible text node below 4.5:1 against its effective
+background, or below 7:1 for `.report-p` and `.report-li` text that is not a link, and on
+any table wider than its container, any table cell whose content overflows it, and any
+element outside the 6.5in measure.
+
+D38 Figure font (2026-11-14). `pipeline/report_lib/figures.py` `configure()` uses
+["Calibri", "Carlito", "DejaVu Sans"]. On Windows, where the committed figures are built,
+the family must resolve to Calibri or the generator stops; the run log prints the family.
+A Linux runner falls back to Carlito or DejaVu Sans, which is acceptable because figures
+are excluded from the byte comparison. Glyphs are written as paths; matplotlib names
+each glyph path after its family (`Calibri-44`) inside the SVGs, as it did for DejaVu
+Sans before, and no byte-compared artifact carries the name.
+
+D39 Roadmap, March 2027 item (G1). The date no longer holds: DC-02 closed 2026-10-22
+(DEQ 2026-10-30 edition, section 2) and DC-01 closed 2026-11-04 (DEQ 2026-11-06 edition,
+section 2). The item becomes May 2027, the first twelve-month record at DC-04, collecting
+since 2026-05-14.
+
+D40 Roadmap, paired-site analysis (G2). No date: it needs DEQ's occupancy record for the
+unit rather than the dashboard's.
+
+D41 Roadmap, carbon monoxide (G3). No month; the item stands as written.
+
+D42 Roadmap, second county (G4). v1 stays Loudoun-only; whether the atlas and the report
+take in Prince William County is decided for the next report.
+
+D43 Roadmap, cross-ancestry phase (G5). Its own artifact with its own methods review, not
+a section of an annual report.
+
+D44 Roadmap, page and report alignment (G6). The /ancestry-equity denominator label and
+its ACS release (2023 against the report's 2024) are aligned ahead of the next report.
+
+D45 Roadmap, knowledge graph reproducibility (G7). A correctness fix; it heads the list.
+
+D46 Roadmap, October 2027 (G8). October 2027 and the annual cadence stand; the report
+covers "the first full year of the network's record".
+
+D47 Table numbering (2026-11-15). Tables are numbered by order of first appearance in
+the report body, not by generator file ID. Document order is
+`site/src/content/reports/2026/body-order.json`, which `site/src/lib/report-table-order.ts`
+and `scripts/gen_review_notes.py` both read; a figure counts as the first appearance of
+its data table. The order is T08, T02, T03, T04s, T06, T05, T07, T09, T10, T11, T12, T01,
+T04 (Tables 1 to 13). CSV names and the IDs in tables.json are unchanged, every table's
+source line names its archive file, and prose cites the report's own tables through
+`<TableRef>`, never a typed number. References to DEQ's Table 4 are DEQ's numbering and
+are untouched.
+
+D48 Display precision of the maximum daily difference (2026-11-15). Section 5.3 and the
+reconciliation summary table print `daily.max_abs_diff` at one decimal, the precision
+DEQ's truncation gives a difference of two published values. Render layer only: the key
+keeps its value and its precision of four. `<N digits>` and the table format refuse to
+drop any digit that is not a trailing zero.
+
+D49 Edition dates in prose (2026-11-15). A sentence naming a DEQ edition states its
+date before the citation, rendered by `<EditionDate>` from the source's own
+`edition_date` in references.json, so the date in the sentence and the date in the
+Sources list are one value.
+
+D50 Numbers that stay as text (2026-11-16, audit S1). Report prose, captions and alt text
+reach a number only through a key, except: counts that describe the document's own
+structure (sections, tables, the commands in Appendix A.1, "four results"); months and
+years in the roadmap that are plans, not measurements; software versions; the name of a
+regulatory statistic ("98th percentile"), although the standard's own percentile, level
+and averaging years are keyed wherever a sentence states them; and citation metadata in
+the reference list. Every other number binds to an existing or a
+new key; new keys are added, never existing values changed.
+
+D51 Display rules (2026-11-16, audit S2). An ISO date-time prints with a space, not a "T",
+in prose, captions and tables alike, so DEQ's edition cutoff reads "2026-08-07 07:00 EST"
+everywhere. A figure label for a share below 0.1 percent prints "<0.1%", never "0.0%" and
+never rounded up. Counts in tables carry thousands separators, as they do in prose. Render
+layer only: the keys keep their values and precision.
+
+D52 Prince William rows in the provenance manifest (2026-11-16, audit S13). An exception to
+D5: Table 12 [T01] keeps one row per frozen export, including the three Prince William
+sites, because a provenance manifest that drops pinned inputs no longer lists what the
+freeze hashed. Those rows carry a file name, dates and a SHA-256, never a reading. A
+record-day count is treated as a value: Table 2 prints "outside scope" for those sites, and
+the section 5.2 callout no longer names them.
+
+D53 Dates and citations corrected at source (2026-11-16, audit B1, B3, B4).
+- B1: the report is dated 2026-11-16, the build date of draft-4, after the latest edition it
+  cites (2026-11-06, retrieved 2026-11-08). The cover, changelog and APA citation follow
+  from frontmatter.json.
+- B3: the standards are cited to 40 CFR 50.20, "National primary ambient air quality
+  standards for PM2.5" (89 FR 16380), which sets 9.0 µg/m³ annual and 35 µg/m³ 24-hour,
+  read through the eCFR versioner API at 2026-10-01. Section 50.18 still sets 12.0 and is
+  no longer cited. Method strings of naaqs.annual_standard and naaqs.daily_standard name
+  section 50.20; their values are unchanged.
+- B4: first authors corrected from Crossref (Song L, Aneas I, MacIntyre EA, with
+  MacIntyre's full subtitle). The IL-33/ST2 review the brief attributed to Cayrol and
+  Girard (2018) with DOI 10.1016/j.cytogfr.2018.01.001 is replaced by the Crossref exact
+  title match, De la Fuente M, MacDonald TT, Hermoso MA (2015), Cytokine and Growth Factor
+  Reviews, 10.1016/j.cytogfr.2015.07.017; the old DOI resolves to an unrelated IL-38
+  paper. All five brief-derived entries are verified by Crossref (checked 2026-11-16).
+  Correcting the published brief record is a roadmap item, not done here.
+
+D54 APEX 5 NO2 DEQ coefficients are staff correspondence (2026-11-16, audit B7, S37). The
+DEQ column for APEX 5 NO2 in Table 3 and Figure 2 (1.8 + 0.32x, R-squared 0.21) is the
+coefficient set DEQ staff supplied on 2026-08-19 for the 2026-08-07 window, marked † and
+cited to the correspondence source. DEQ's printed correction, in the 2026-08-21 edition
+p. 14 (1.8 + 0.31x, R-squared 0.2), is transcribed as deq.aug21.apex-05_NO2.* and is not
+compared, because its window runs past the regulatory record this report holds. That
+edition has no manifest entry; its retrieved date is the archive commit date, 2026-08-22,
+stated as an upper bound. No sentence says who asked DEQ or why it revised.
+
+D55 Site key conventions (2026-11-16, audit S14). The site key's Active end is the first
+day with no data, so DEQ's editions give a date one day earlier; a table note says so. The
+APEX unit column stays as frozen, and a note names the units DEQ's 2026-10-09 edition,
+section 2, gives at DC-07, DC-08 and DC-09, checked against the ingested edition text at
+generation. The name column is the name on DEQ's dashboard, and its header says so.
+
+D56 Per-edition source addresses (2026-11-16, audit S21). A DEQ edition is cited by the
+document title "Data Center Air Quality Analysis" with its edition date. Its address is
+the per-edition document the source manifest recorded at download; where the manifest
+records none, the project page plus the archived file's repository path and SHA-256. The
+manifest's fallback entry, which gave the 2026-08-07 file the 2026-10-09 edition's
+document ID 39287, is not used. The DEQ hosts return 403 to automated clients, so the
+addresses are to be checked by hand in a browser.
+
+D57 Figure 3 carries a regulatory-data note (2026-11-16, audit M2). Figure 3 plots only the
+regulatory monitor, so it carries a note naming the instrument and the public-records
+release in place of DEQ's sensor limitation. The sensor limitation goes on every figure
+that plots sensor data (Figures 1, 2, 4 and 5); the PDF post-check declares those four.
+CONTEXT.md section 3 is amended to match.
+
+D58 The common-window result is stated both ways (2026-11-16, audit S12). Every
+common-window statement gives the result with the smoke window (2026-07-16 to 2026-07-19)
+and without it, in the same paragraph. With the window excluded no site's common-window
+98th percentile is above 35 µg/m³ under either day definition, DC-06 ranks fourth either
+way, and the two days each percentile is read from fall in the smoke window at all six
+sites under both definitions (p98.common.sites_set_by_smoke_days,
+p98.common_clock.sites_set_by_smoke_days). All 11 Loudoun site-days at or above 35 fall in
+the window (the generator fails if that stops holding). A zero count renders "none"
+through `<N fmt="count">` and the generator's count_word. Table 5 gains smoke-excluded
+record days, percentile and rank for both day definitions; Table 6 gains the own-record
+local standard time percentile with the window excluded; Figure 4 gains the
+smoke-excluded common-window value as a third marker series; section 5.5 gives the
+correlation range with the window included (corr.with_smoke.*). Section 5.4 is retitled
+"Record length and one smoke weekend move a percentile", and the changelog describes the
+result as the record-length and smoke-window effect on a percentile. CONTEXT.md section 4
+R3 carries a dated amendment. Statistics still given one way only are listed in AUDIT.md
+and not changed in this round.
+
+D59 inventory.graph.status keeps its value (2026-11-16, audit M11). The "(D25)" inside the
+value is not rendered anywhere, and the ruling that every existing inventory.json value
+stays byte-identical outranks the clean-up; no change.
+
+D60 Spelling (2026-11-16, audit M13; superseded by D70, which moves the report to US spelling). The report uses British spelling (licence, modelled,
+analysed, catalogue, data centre corridor). Proper names, quoted text and text read from
+hash-pinned inputs keep their own spelling: DEQ's "Data Center Air Monitoring Project",
+the GWAS Catalog's name, and the T11 caption sentence taken from
+pipeline/lookups/asthma_loci.json.
+
+D61 Scope of the smoke-window rule (2026-11-17). GENARCH_RULES.md section 6, amended: the
+with-and-without-smoke rule applies to GENARCH's own descriptive statistics. A statistic
+that reproduces a DEQ-published statistic is computed as DEQ computes it, over all hours,
+and is reported that way only; record-day counts are counts of days and are exempt.
+Exempt, unchanged: the R1 collocation fits, the APEX 5 NO2 backfill fit, the R2 daily
+reconciliation, the DEQ-cutoff columns of the common-window table and the section 5.4
+sentence on them, the own-record table's reproduction and difference columns, the section
+7.3 reproduction item, and record-day counts. Changed: the summary correlation sentence
+gives both ranges; the correlation table adds smoke-included Pearson r and overlapping
+hours per pair, as new keys; the Figure 5 caption states the smoke-included range from
+keys; the Figure 4 caption points to the smoke-excluded own-record values in the
+own-record table.
+
+D62 Tables 3 and 10 are transposed in the render layer (2026-11-17). The collocation table
+prints statistics as rows and the four regressions as columns; the loci table prints
+ancestry categories as rows and loci as columns. CSVs, table IDs and archive names are
+unchanged. Header cells break between words only, never by hyphenation.
+
+D50, 2026-11-20 (audit round 2, S5): the text exemption extends to structural references
+inside a table or a set of results ("the other three" regressions, "the last three
+columns", "the fourth and fifth columns", "two per pollutant", "both units") and to page
+locators in a citation of a printed document ("(p. 14)"). A request identifier, such as
+FOIA 26-4646 or 26-6715, is an identifier and prints as text. Data counts are not
+exempt: sites, sensors, pairs, unit numbers and record lengths bind to keys.
+
+D61, 2026-11-20 (audit round 2, S2): the exemption list is corrected; D61's scope is not
+amended. The DEQ-cutoff columns of the common-window table and the section 5.4 sentence
+on them are not reproductions of a DEQ-published statistic (DEQ publishes no
+common-window percentile), so they are GENARCH's own and are stated both ways: keys
+p98.common*.n_above_35.deq_cutoff and p98.common*_exsmoke.*.deq_cutoff, in the section
+5.4 sentence and the common-window table's note. The rest of the list stands.
+
+D63 Held DEQ observations leave the repository, and history is not rewritten
+(2026-11-20, audit round 2, B3). GENARCH_RULES.md section 11, the matching paragraph and
+heading of outputs/repro/refresh_report_2026-08-28.md and item 5.5 of
+.claude/prompts/kunak_refresh_2026-08-28.md are moved verbatim to a private file outside
+the repository (main 8527566, report-2026 5320c4c). The removed text remains in earlier
+commits. History is not rewritten for it: the 2026-10-25 authorship rewrite (AUDIT.md,
+"Authorship rewrite") already changed every SHA once, the freeze records c2101b3 as its
+git_head with 782c1dc as the rewritten identifier, and the report and AUDIT.md cite that
+mapping. A second rewrite would break those citations and the frozen git_head's
+resolution again, to remove text that was public only as a file in the repository.
+
+D64 Correspondence is cited as on file (2026-11-20, audit round 2, B3). The DEQ staff
+correspondence source carries no address and no retrieval date. It renders "DEQ staff,
+correspondence with the author, 2026-08-10 to 2026-08-19, on file." An on-file source
+carries publisher, title and edition date and is marked on_file in references.json;
+tests/test_report_source.py accepts that set for on_file entries only. Every [F]
+citation keeps pointing at it.
+
+D65 A quoted title in a reference entry is permitted under C2 (2026-11-20, audit round 2,
+M10). Source N's title names a company beside "Health ... Impacts". It is the published
+title, quoted as citation material (CONTENT_CONSTRAINTS.md sections 3 and 8), and
+GENARCH's own prose names no company. No change.
+
+D66 The report date follows the latest item it cites (2026-11-20, audit round 2, S11).
+The follow-up records request 26-6715 was filed 2026-11-17 and its status read
+2026-11-20. Under D53 (B1) the report cannot be dated before a document it cites, so
+frontmatter.json moves from 2026-11-16 to 2026-11-20, the build date of draft-6. The
+cover, changelog and APA citation follow.
+
+D67 Agency staff answers are attributed to agency staff and are not a source (2026-11-21,
+DEQ review). Agency staff replied on 2026-11-20 and asked that their answers not be
+attributed to DEQ as an agency and that their emails not be cited as DEQ correspondence.
+From 2026-11-20, staff answers are attributed to agency staff, not to DEQ, and are not
+listed as a source. Where an ingested DEQ edition states the fact, the edition is cited;
+otherwise the sentence reads "confirmed by agency staff" (or "agency staff state" for a
+statement that is not a confirmation) with no date, no message reference and no citation.
+The deqcorrespondence source entry is removed from references.json, so the sources after
+it move up one letter. D64 is superseded; the on_file support in Cite.tsx and
+tests/test_report_source.py stays and no entry uses it. The APEX 5 NO2 comparison values
+are "unpublished values supplied by agency staff for the same window". Keys are unchanged:
+deq.correspondence.collocation_correction keeps its name and value as a record, its method
+string is reworded and no sentence or note renders it. The corridor page renders the
+manifest's licence and retrieval strings in the same form (asStaffAttribution in
+site/src/lib/deq-data.ts); pipeline/sources/manifest.json and the freeze's copy keep their
+wording. The correspondence rows of GENARCH_RULES.md section 10 are moved verbatim to the
+private file of D63 (main b255b74, report-2026 3535eb6).
+
+D68 DEQ's 2026-08-21 edition is described without a correction (2026-11-21, DEQ review).
+Every "printed correction" and every account of DEQ's 2026-08-07 APEX 5 NO2 figures as
+corrected or bounded reads "DEQ's 2026-08-21 edition prints a different fit for that
+regression over a longer window", in the report, the generated captions and notes, the
+references.json note, the corridor page and GENARCH_RULES.md section 9. The axis-limit
+account is withdrawn: agency staff state that the collocation plots carry no axis limits,
+and section 7.3 no longer lists the question.
+
+D69 D66 is accepted until release (2026-11-21, DEQ review). The report stays dated
+2026-11-20 through the remaining drafts. If release falls later, or a later item is cited,
+D66's rule applies again at release.
+
+D70 Author's house style and revised text (2026-11-29). Supersedes D60's spelling rule.
+- Text. The summary, section 1, section 2 and section 3.1 carry the author's own
+  wording, with every number bound to its key. The rest of the body is rewritten in the
+  author's voice with every claim, key and citation unchanged; the author's draft-1
+  roadmap rulings stay word for word. The author's draft cited agency staff email as
+  source [F]; under D67 it is not cited, and that sentence reads "agency staff".
+- Fonts. Every part of the report is Times New Roman: prose, headings, tables, hashes,
+  the command listing, the PDF header and footer, and the figures (Liberation Serif
+  or DejaVu Serif on a Linux runner, which the byte comparison already excludes).
+- Boxes. Callouts, the DEQ limitation and the recommended citation carry no border and
+  no fill; a callout reads as an addition through the space above it and its bold
+  run-in title. The quotation has no rule beside it and aligns with the body text.
+- Cover. "Recommended Citation:"; the affiliation on its own line below the author.
+- Case. Section, subsection, callout, glossary, figure, axis, legend and table titles
+  and table headers are in title case, minor words (and, but, by, for, of, ...) lower
+  case inside a title. Table headers are title-cased at render; the CSV keeps its
+  column names, which the render config and the archive key on. Top-level section
+  numbers print with a period ("1. Scope").
+- Dates. Prose writes dates out ("July 16, 2026"); table cells and figure labels use
+  MM/DD/YYYY. Stored keys, CSV cells and references.json keep ISO.
+  site/src/lib/report-text.ts and pipeline/report_lib/text.py apply the rule; N gains
+  fmt="date", "time" and "word".
+- Formulas. NO₂, CO₂ and µg/m³ with subscripts and superscripts in everything printed;
+  keys and CSV keep ASCII.
+- Spelling. US spelling throughout (license, modeled, analyzed, catalog, center,
+  personalized, labeled, meter, judgment). The T01 column is "License". Proper names
+  and quoted text keep their own spelling.
+- Lists of three or more take the serial comma, except quoted vocabulary such as the
+  GWAS Catalog's category names.
+- The pairing sentence and the credit line in CONTEXT.md section 3 take the author's
+  wording; the attribution reads "October 9, 2026". The quotation is unchanged. The
+  revised pairing sentence no longer contains "exceedance", so that exemption is marked
+  superseded. The summary's constraint statement ("Nothing establishes a certain
+  exposure resulting in any health outcome") carries an inline constraint-ok marker:
+  it denies causation and trips the lexicon only because the lint has no negation
+  detection (ruling R1).
+- Agency staff answers of 2026-11-20 rechecked: the axis-limit and CO answers are
+  stated in sections 7.3 and 8 and attributed to agency staff; the report uses no Kunak
+  daily average, so the answer on how those are computed changes nothing; the answer
+  that the retired sites are computed like the others leaves their reproduction
+  difference unexplained, as section 5.4 states.
+
+
+D71 DEQ's day definition is attributed, not stated (2026-11-29).
+- The report no longer says which day DEQ's tables use. Agency staff stated that Table 4
+  summarizes Kunak's daily averages and that each covers the previous day (D67:
+  attributed to agency staff, not cited). Section 3.2 gives that statement and which
+  GENARCH definition reproduces Table 4 at how many sites.
+- The test (AUDIT.md, day-definition test): local clock days reproduce 5 of 9 rows,
+  local standard days 3 (the three retired sites), and either one labeled with the
+  following date 2. Clock days remain the definition that reproduces the most, so
+  sections 5.4 and 7.3 keep their wording, and the retired-site gap stays unexplained.
+  The generator fails if a shifted definition overtakes clock days or any definition
+  reproduces all nine rows.
+- GENARCH's own statistics are unchanged under both day definitions, with and without
+  the smoke window: every existing key value is byte-identical.
+
+D72 Release v1.0 (2026-12-14).
+- Identifiers. Report DOI 10.5281/zenodo.25216454 and software DOI
+  10.5281/zenodo.25216461, both reserved on Zenodo, replace PENDING in frontmatter.json.
+  The report page is now indexed and linked from /reports/, and carries citation_doi and
+  citation_pdf_url; the print route stays noindex. Software version 1.1.0.
+- Date. Under D69, D66's rule applies again at release: frontmatter.json moves from
+  2026-11-20 to 2026-12-14, and the cover, changelog and APA citation follow. The latest
+  dated cited item is foia266715, retrieved 2026-12-14, which is not after the report
+  date.
+- Changelog. The appendix reads "No earlier version was published. This is version 1.0,
+  the first published version."
+- Placeholder (R1). The genarchatlas note's "Software DOI pending." reads "Software
+  release: GENARCH v1.1.0, https://doi.org/10.5281/zenodo.25216461." No other field of the
+  entry changes. The comments and isPending branches in frontmatter.ts and cover.tsx, and
+  the frontmatter.json note, are kept: they describe conditional behavior that is still
+  accurate, none is printed, and a later version can start from PENDING (R2).
+- Records request 26-6715 (R4). The request closed on November 23, 2026 with the records
+  released in full. foia266715 is retrieved 2026-12-14 with the note "Status Closed when
+  retrieved; records released in full on November 23, 2026." Sections 2 and 7.2 state
+  that the request closed on that date with the records released in full, and that those
+  records post-date the data freeze and are not used in this version; section 8 reads
+  "the regulatory records released under request 26-6715". EditionDate, every Cite id
+  and every number key are unchanged. The closed status is corroborated by NextRequest's
+  /client/requests/26-6715 endpoint; the date and the "in full" release are the author's
+  reading of the rendered Timeline.
+- CITATION.cff. doi 10.5281/zenodo.25216461 is active, version 1.1.0, date-released
+  2026-12-14, and a preferred-citation of type report names the report: title from
+  frontmatter.json, Kiaan Saraiya with ORCID 0009-0005-1913-0870, year 2026, doi
+  10.5281/zenodo.25216454, url https://genarch.org/reports/2026/. cffconvert validates it
+  against schema 1.2.0. The abstract's "Version 1.0.0 includes" describes that version
+  and stays (F4).
+- Test. test_the_report_pages_are_served_and_carry_their_safeguards asserts the post-DOI
+  state: no noindex on the report page, citation_doi with 10.5281/zenodo.25216454,
+  citation_pdf_url present, no PENDING, noindex kept on the print route, and the index
+  linking href="/reports/2026/" with no "DOI pending".
+
+D73 The post-processor records the PDF checksum; the final artifacts are committed
+(2026-12-14). Amends D34's account of which step writes the three pdf_* fields; D34's text
+stands as written.
+- Checksum order. The first --final build recorded pdf_bytes 4,233,282 and pdf_sha256
+  9c47b9fdb67eea7183acdb2de77578ac79abf9c491c0cb80d5d7aec733c7b400, taken before
+  pipeline.report_pdf_post rewrote the PDF's metadata; the file it left was 4,274,461
+  bytes with SHA-256 97fde18a2e013fc7e245b0fb2b5f8962c214fe988f86f9ebaad6cf4f64e28e48, so
+  the page would have printed a checksum that matched no download. The last process to
+  write the PDF now records its checksum. site/scripts/build-report-pdf.mjs no longer
+  writes index.json and logs its bytes and SHA-256 as pre-post-processing.
+  pipeline/report_pdf_post.py --final writes pdf_path, pdf_bytes and pdf_sha256 after
+  write_checksums() and build_tables_zip() succeed, changes only those three fields,
+  keeps the file's end-of-file state, and refuses to write if index.json is not in the
+  form pipeline/report.py writes or the PDF is not under site/public/reports/<year>/. A
+  draft run never touches index.json. tests/test_report_pdf.py
+  test_index_json_records_the_served_pdf fails if pdf_bytes or pdf_sha256 differ from the
+  file at pdf_path or from its .pdf.sha256 sidecar.
+- Committed artifacts. D34 requires the final PDF to be committed under
+  site/public/reports/2026/, and site/.gitignore ignored the whole of public/reports/.
+  It now ignores public/reports/*/* except the final PDF, its .pdf.sha256 and .pdf.md5
+  sidecars and the _tables.zip archive; the staged figures and table CSVs stay ignored.
+  All four are committed. The md5 lets a reader check the file against Zenodo's
+  checksums.
+- The release artifacts were rebuilt from clean: index.json restored to abaeaa9 and the
+  four files from the first --final run removed before the rebuild.
 
 ---
 

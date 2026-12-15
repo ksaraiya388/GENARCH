@@ -5,8 +5,10 @@ Two day-binning conventions are defensible here and they do not agree
 
     standard  ts_est, hour-beginning local standard time. The pipeline default and
               the 40 CFR Part 50 Appendix N convention.
-    clock     ts_raw minus one hour, hour-beginning local clock time. The convention
-              DEQ's published sensor tables use.
+    clock     ts_raw minus one hour, hour-beginning local clock time. It reproduces
+              more of DEQ's Table 4 (2026-08-07) than standard does; agency staff
+              stated only that Table 4 summarizes Kunak's daily averages, each
+              covering the previous day (AUDIT.md, day-definition test).
 
 GENARCH does not change its binning. Both are computed so the divergence can be
 reported, which is the finding.

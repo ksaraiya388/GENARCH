@@ -13,7 +13,14 @@ jobs:
     env:
       PYTHONUTF8: '1'
     steps:
+      # Full history, not the default shallow clone. The atlas gate asks whether
+      # HEAD contains the Prompt A encoding-repair commit, which is a
+      # `git merge-base --is-ancestor` call, and that cannot be answered from a
+      # depth-1 checkout: the commit object is simply absent and the gate reads
+      # as closed on a tree where it is open.
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       # .python-version is the single pin: 3.14, the interpreter every
       # pipeline command is run against locally (DECISIONS.md D12).
@@ -60,8 +67,9 @@ jobs:
       # the platform's text shaping, so figure bytes are only comparable
       # between two runs on the same machine -- which is what
       # tests/test_report.py::test_outputs_are_byte_identical_between_runs
-      # already does. numbers.json and the CSV tables carry every value the
-      # report states, so byte-identity there is the claim worth gating on.
+      # already does. numbers.json, inventory.json, chain.json and the CSV
+      # tables carry every value the report states, so byte-identity there is
+      # the claim worth gating on.
       - name: Report reproducibility
         run: |
           out="$(mktemp -d)"
@@ -70,7 +78,8 @@ jobs:
 
           committed=data/reports/2026
           status=0
-          for f in numbers.json tables.json $(cd "$committed" && ls *.csv); do
+          keyfiles="numbers.json tables.json inventory.json chain.json"
+          for f in $keyfiles $(cd "$committed" && ls *.csv); do
             if [ ! -f "$out/$f" ]; then
               echo "MISSING from the fresh run: $f"
               status=1
