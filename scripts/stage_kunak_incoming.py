@@ -4,7 +4,7 @@ from datetime import date
 from pathlib import Path
 
 SRC = Path(sys.argv[1])
-START, END = "2026-03-03", "2026-12-11"
+START, END = "2026-03-03", "2026-12-18"
 DEST = Path("pipeline/sources/deq-raw")
 SUPERSEDED = DEST / "_superseded"
 
